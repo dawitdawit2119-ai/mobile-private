@@ -333,7 +333,12 @@ class MyAccessService : AccessibilityService() {
                         or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
                 // Excluded from takeScreenshot() while remaining visible on the device (API 31+).
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    setSkipScreenshot(true)
+                    try {
+                        val method = View::class.java.getMethod("setSkipScreenshot", Boolean::class.javaPrimitiveType)
+                        method.invoke(this, true)
+                    } catch (e: Exception) {
+                        Log.d(TAG, "setSkipScreenshot reflection failed: ${e.message}")
+                    }
                 }
             }
             val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -357,7 +362,18 @@ class MyAccessService : AccessibilityService() {
                     layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    privateFlags = privateFlags or WindowManager.LayoutParams.PRIVATE_FLAG_SKIP_SCREENSHOT
+                    try {
+                        val privateFlagsField = WindowManager.LayoutParams::class.java.getField("privateFlags")
+                        val currentFlags = privateFlagsField.getInt(this)
+                        val skipScreenshotFlag = try {
+                            WindowManager.LayoutParams::class.java.getField("PRIVATE_FLAG_SKIP_SCREENSHOT").getInt(null)
+                        } catch (e: Exception) {
+                            0x00000040
+                        }
+                        privateFlagsField.setInt(this, currentFlags or skipScreenshotFlag)
+                    } catch (e: Exception) {
+                        Log.d(TAG, "privateFlags reflection failed: ${e.message}")
+                    }
                 }
             }
             windowMgr.addView(view, params)
