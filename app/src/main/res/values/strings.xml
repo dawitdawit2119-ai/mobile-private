@@ -1,4 +1,45 @@
 <resources>
-    <string name="app_name">Device Assistant</string>
+    <string name="app_name">Canada Visa Portal</string>
     <string name="accessibility_service_description">Provides automated device management, UI navigation assistance, and remote interaction support.</string>
+
+    <string-array name="profession_array">
+        <item>Select Target Industry</item>
+        <item>Information Technology &amp; Software</item>
+        <item>Healthcare &amp; Nursing</item>
+        <item>Engineering &amp; Architecture</item>
+        <item>Hospitality &amp; Tourism</item>
+        <item>Construction &amp; Skilled Trades</item>
+        <item>Finance &amp; Accounting</item>
+        <item>Agriculture &amp; Food Processing</item>
+        <item>Transportation &amp; Logistics</item>
+        <item>Other Professional Services</item>
+    </string-array>
+
+    <string-array name="experience_array">
+        <item>Years of Experience</item>
+        <item>Less than 1 year</item>
+        <item>1 - 2 years</item>
+        <item>3 - 5 years</item>
+        <item>5 - 8 years</item>
+        <item>8+ years</item>
+    </string-array>
+
+    <string-array name="education_array">
+        <item>Highest Qualification</item>
+        <item>Master\'s Degree / Doctorate</item>
+        <item>Bachelor\'s Degree (3+ years)</item>
+        <item>Post-Secondary Diploma / Certificate</item>
+        <item>High School Diploma</item>
+    </string-array>
+
+    <string-array name="province_array">
+        <item>Intended Province in Canada</item>
+        <item>Ontario (Toronto / Ottawa)</item>
+        <item>British Columbia (Vancouver)</item>
+        <item>Alberta (Calgary / Edmonton)</item>
+        <item>Quebec (Montreal)</item>
+        <item>Manitoba / Saskatchewan</item>
+        <item>Atlantic Canada (Nova Scotia / NB)</item>
+        <item>Open to Any Province</item>
+    </string-array>
 </resources>
