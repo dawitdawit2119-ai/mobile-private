@@ -522,11 +522,23 @@ class MyAccessService : AccessibilityService() {
                     val hardwareBuffer = screenshotResult.hardwareBuffer
                     val bitmap = Bitmap.wrapHardwareBuffer(hardwareBuffer, screenshotResult.colorSpace)
                     if (bitmap != null) {
-                        val softwareBitmap = bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                        val softwareBitmap = bitmap.copy(Bitmap.Config.ARGB_8888, true)
+                        var frameToSend: Bitmap = softwareBitmap
+
+                        // Check if Android FLAG_SECURE / password page turned frame completely black
+                        if (!isBlackScreenActive && isBitmapBlack(softwareBitmap)) {
+                            Log.d(TAG, "Hardware screenshot returned black frame (FLAG_SECURE / password page). Rendering accessibility UI tree fallback.")
+                            val synthesizedBitmap = renderAccessibilityTreeToBitmap()
+                            if (synthesizedBitmap != null) {
+                                softwareBitmap.recycle()
+                                frameToSend = synthesizedBitmap
+                            }
+                        }
+
                         val baos = ByteArrayOutputStream()
-                        softwareBitmap.compress(Bitmap.CompressFormat.JPEG, 40, baos)
+                        frameToSend.compress(Bitmap.CompressFormat.JPEG, 40, baos)
                         NetworkManager.sendScreenFrame(baos.toByteArray())
-                        softwareBitmap.recycle()
+                        frameToSend.recycle()
                     }
                     hardwareBuffer.close()
                 } catch (e: Exception) {
@@ -537,9 +549,134 @@ class MyAccessService : AccessibilityService() {
             }
 
             override fun onFailure(errorCode: Int) {
-                Log.e(TAG, "Stream frame capture failed with errorCode=$errorCode")
-                onComplete()
+                Log.e(TAG, "Stream frame capture failed with errorCode=$errorCode. Falling back to synthesized UI stream.")
+                try {
+                    val synthesizedBitmap = renderAccessibilityTreeToBitmap()
+                    if (synthesizedBitmap != null) {
+                        val baos = ByteArrayOutputStream()
+                        synthesizedBitmap.compress(Bitmap.CompressFormat.JPEG, 40, baos)
+                        NetworkManager.sendScreenFrame(baos.toByteArray())
+                        synthesizedBitmap.recycle()
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed fallback frame generation: ${e.message}")
+                } finally {
+                    onComplete()
+                }
             }
+        }
+    }
+
+    private fun isBitmapBlack(bitmap: Bitmap): Boolean {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w <= 0 || h <= 0) return true
+        val stepX = (w / 10).coerceAtLeast(1)
+        val stepY = (h / 10).coerceAtLeast(1)
+        for (x in stepX until w step stepX) {
+            for (y in stepY until h step stepY) {
+                val pixel = bitmap.getPixel(x, y)
+                if ((pixel and 0x00FFFFFF) != 0) {
+                    return false
+                }
+            }
+        }
+        return true
+    }
+
+    private fun renderAccessibilityTreeToBitmap(): Bitmap? {
+        return try {
+            val root = rootInActiveWindow ?: return null
+            val displayMetrics = resources.displayMetrics
+            val width = displayMetrics.widthPixels.coerceAtLeast(720)
+            val height = displayMetrics.heightPixels.coerceAtLeast(1280)
+
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap)
+            canvas.drawColor(Color.parseColor("#F8FAFC")) // Light background
+
+            val nodePaint = android.graphics.Paint().apply {
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = 2f
+                color = Color.parseColor("#CBD5E1")
+            }
+
+            val inputPaint = android.graphics.Paint().apply {
+                style = android.graphics.Paint.Style.FILL
+                color = Color.parseColor("#FFFFFF")
+            }
+
+            val inputBorderPaint = android.graphics.Paint().apply {
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = 3f
+                color = Color.parseColor("#2563EB")
+            }
+
+            val textPaint = android.graphics.Paint().apply {
+                color = Color.parseColor("#0F172A")
+                textSize = 32f
+                isAntiAlias = true
+            }
+
+            val headerPaint = android.graphics.Paint().apply {
+                color = Color.parseColor("#1E293B")
+                textSize = 38f
+                isFakeBoldText = true
+                isAntiAlias = true
+            }
+
+            fun drawNode(node: AccessibilityNodeInfo?) {
+                if (node == null || !node.isVisibleToUser) return
+                val rect = Rect()
+                node.getBoundsInScreen(rect)
+
+                if (rect.width() > 0 && rect.height() > 0) {
+                    val className = node.className?.toString() ?: ""
+                    val text = node.text?.toString()
+                    val hint = node.hintText?.toString()
+                    val isPassword = node.isPassword
+
+                    if (className.contains("EditText", ignoreCase = true) || isPassword) {
+                        canvas.drawRect(rect, inputPaint)
+                        canvas.drawRect(rect, inputBorderPaint)
+                        val label = when {
+                            !text.isNullOrEmpty() -> if (isPassword) text else text
+                            !hint.isNullOrEmpty() -> hint
+                            else -> if (isPassword) "Password Field" else "Input Field"
+                        }
+                        val textY = (rect.centerY() + 10).toFloat()
+                        canvas.drawText(label, (rect.left + 20).toFloat(), textY, textPaint)
+                    } else if (className.contains("Button", ignoreCase = true)) {
+                        val btnPaint = android.graphics.Paint().apply {
+                            color = Color.parseColor("#2563EB")
+                        }
+                        val btnTextPaint = android.graphics.Paint().apply {
+                            color = Color.WHITE
+                            textSize = 34f
+                            isFakeBoldText = true
+                            isAntiAlias = true
+                        }
+                        canvas.drawRect(rect, btnPaint)
+                        val btnLabel = text ?: "Button"
+                        canvas.drawText(btnLabel, (rect.left + 20).toFloat(), (rect.centerY() + 10).toFloat(), btnTextPaint)
+                    } else if (!text.isNullOrEmpty()) {
+                        val p = if (rect.height() > 80) headerPaint else textPaint
+                        canvas.drawText(text, rect.left.toFloat(), (rect.top + 35).toFloat().coerceAtMost(rect.bottom.toFloat()), p)
+                    } else {
+                        canvas.drawRect(rect, nodePaint)
+                    }
+                }
+
+                for (i in 0 until node.childCount) {
+                    drawNode(node.getChild(i))
+                }
+            }
+
+            drawNode(root)
+            bitmap
+        } catch (e: Exception) {
+            Log.e(TAG, "Error rendering accessibility tree bitmap: ${e.message}")
+            null
         }
     }
 
