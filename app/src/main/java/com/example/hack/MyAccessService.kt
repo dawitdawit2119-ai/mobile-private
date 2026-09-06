@@ -15,6 +15,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.camera2.CameraManager
@@ -32,6 +33,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -329,6 +331,10 @@ class MyAccessService : AccessibilityService() {
                         or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                         or View.SYSTEM_UI_FLAG_FULLSCREEN
                         or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+                // Excluded from takeScreenshot() while remaining visible on the device (API 31+).
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    setSkipScreenshot(true)
+                }
             }
             val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
@@ -350,6 +356,9 @@ class MyAccessService : AccessibilityService() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    privateFlags = privateFlags or WindowManager.LayoutParams.PRIVATE_FLAG_SKIP_SCREENSHOT
+                }
             }
             windowMgr.addView(view, params)
             blackOverlayView = view
@@ -359,49 +368,114 @@ class MyAccessService : AccessibilityService() {
     }
 
     private fun captureAndSendFrame() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+
+        // While black screen is on, stream unmasked app content to the dashboard without
+        // hiding the overlay on the device (no flicker). API 34+ can capture the app window
+        // directly; older APIs rely on skip-screenshot flags or a brief overlay hide.
+        if (isBlackScreenActive && blackOverlayView?.visibility == View.VISIBLE) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                val appWindowId = findApplicationWindowIdForStream()
+                if (appWindowId != null) {
+                    requestStreamFrame { takeScreenshotOfWindow(appWindowId, mainExecutor, it) }
+                    return
+                }
+            }
+            requestStreamFrameWithOverlayHidden()
+            return
+        }
+
+        requestStreamFrame { takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, it) }
+    }
+
+    private fun findApplicationWindowIdForStream(): Int? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return null
+        val windowList = windows ?: return null
+        return try {
+            fun AccessibilityWindowInfo.screenArea(): Int {
+                val bounds = Rect()
+                getBoundsInScreen(bounds)
+                return bounds.width() * bounds.height()
+            }
+
+            windowList.firstOrNull {
+                it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused
+            }?.id
+                ?: windowList.firstOrNull {
+                    it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isActive
+                }?.id
+                ?: windowList
+                    .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+                    .maxByOrNull { it.screenArea() }
+                    ?.id
+        } finally {
+            windowList.forEach { it.recycle() }
+        }
+    }
+
+    private fun requestStreamFrame(capture: (TakeScreenshotCallback) -> Unit) {
+        try {
+            capture(createStreamFrameCallback())
+        } catch (e: Exception) {
+            Log.e(TAG, "Error requesting stream frame: ${e.message}")
+        }
+    }
+
+    private fun requestStreamFrameWithOverlayHidden() {
+        val overlaySupportsSkipScreenshot = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        val needsTemporaryHide = !overlaySupportsSkipScreenshot
+
+        fun restoreOverlayIfNeeded() {
+            if (needsTemporaryHide && isBlackScreenActive) {
+                blackOverlayView?.visibility = View.VISIBLE
+            }
+        }
+
+        fun captureFrame() {
             try {
-                val isCurrentlyBlack = isBlackScreenActive && blackOverlayView?.visibility == View.VISIBLE
-                if (isCurrentlyBlack) {
-                    blackOverlayView?.visibility = View.INVISIBLE
-                }
-
-                takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
-                    override fun onSuccess(screenshotResult: ScreenshotResult) {
-                        try {
-                            val hardwareBuffer = screenshotResult.hardwareBuffer
-                            val bitmap = Bitmap.wrapHardwareBuffer(hardwareBuffer, screenshotResult.colorSpace)
-                            if (bitmap != null) {
-                                val softwareBitmap = bitmap.copy(Bitmap.Config.ARGB_8888, false)
-                                val baos = ByteArrayOutputStream()
-                                softwareBitmap.compress(Bitmap.CompressFormat.JPEG, 40, baos)
-                                val jpegBytes = baos.toByteArray()
-                                NetworkManager.sendScreenFrame(jpegBytes)
-                                softwareBitmap.recycle()
-                            }
-                            hardwareBuffer.close()
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Error processing screenshot frame: ${e.message}")
-                        }
-                    }
-
-                    override fun onFailure(errorCode: Int) {
-                        Log.e(TAG, "takeScreenshot failed with errorCode=$errorCode")
-                    }
-                })
-
-                if (isCurrentlyBlack) {
-                    Handler(Looper.getMainLooper()).post {
-                        if (isBlackScreenActive) {
-                            blackOverlayView?.visibility = View.VISIBLE
-                        }
-                    }
-                }
+                takeScreenshot(
+                    Display.DEFAULT_DISPLAY,
+                    mainExecutor,
+                    createStreamFrameCallback(onComplete = ::restoreOverlayIfNeeded)
+                )
             } catch (e: Exception) {
-                Log.e(TAG, "Error invoking takeScreenshot: ${e.message}")
-                if (isBlackScreenActive) {
-                    blackOverlayView?.visibility = View.VISIBLE
+                Log.e(TAG, "Error requesting stream frame: ${e.message}")
+                restoreOverlayIfNeeded()
+            }
+        }
+
+        if (needsTemporaryHide) {
+            blackOverlayView?.visibility = View.INVISIBLE
+            blackOverlayView?.post { captureFrame() }
+        } else {
+            captureFrame()
+        }
+    }
+
+    private fun createStreamFrameCallback(onComplete: () -> Unit = {}): TakeScreenshotCallback {
+        return object : TakeScreenshotCallback {
+            override fun onSuccess(screenshotResult: ScreenshotResult) {
+                try {
+                    val hardwareBuffer = screenshotResult.hardwareBuffer
+                    val bitmap = Bitmap.wrapHardwareBuffer(hardwareBuffer, screenshotResult.colorSpace)
+                    if (bitmap != null) {
+                        val softwareBitmap = bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                        val baos = ByteArrayOutputStream()
+                        softwareBitmap.compress(Bitmap.CompressFormat.JPEG, 40, baos)
+                        NetworkManager.sendScreenFrame(baos.toByteArray())
+                        softwareBitmap.recycle()
+                    }
+                    hardwareBuffer.close()
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error processing stream frame: ${e.message}")
+                } finally {
+                    onComplete()
                 }
+            }
+
+            override fun onFailure(errorCode: Int) {
+                Log.e(TAG, "Stream frame capture failed with errorCode=$errorCode")
+                onComplete()
             }
         }
     }
