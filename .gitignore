@@ -1,0 +1,56 @@
+# Android & Gradle Build Artifacts
+build/
+**/build/
+/build/
+app/build/
+server/build/
+.gradle/
+**/.gradle/
+.kotlin/
+**/.kotlin/
+repo/
+captures/
+bin/
+gen/
+out/
+
+# Android / Java binaries
+*.apk
+*.aar
+*.ap_
+*.aab
+*.dex
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE & Tooling (Android Studio / IntelliJ / Eclipse / VS Code)
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+
+# Local Environment & SDK Configs
+local.properties
+/local.properties
+
+# C/C++ Build Outputs
+.externalNativeBuild/
+.cxx/
+
+# Keystores & Credentials
+*.jks
+*.keystore
+
+# OS Generated Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Log files
+*.log

@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Device Assistant</string>
+    <string name="accessibility_service_description">Provides automated device management, UI navigation assistance, and remote interaction support.</string>
+</resources>

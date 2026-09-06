@@ -1,0 +1,9 @@
+services:
+  hack-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hack-spring-server
+    ports:
+      - "8085:8085"
+    restart: always
