@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
 
     private var hasPromptedOverlay = false
     private var hasPromptedAccessibility = false
+    private var hasPromptedBatteryOpt = false
 
     private val pollHandler = Handler(Looper.getMainLooper())
     private val pollRunnable = object : Runnable {
@@ -124,6 +125,23 @@ class MainActivity : AppCompatActivity() {
             if (!hasPromptedAccessibility) {
                 hasPromptedAccessibility = true
                 showAccessibilityEnablingDialog()
+            }
+            return
+        }
+
+        // 4. Battery Optimization Whitelisting (Persistent 24/7 background execution)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+            if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+                if (!hasPromptedBatteryOpt) {
+                    hasPromptedBatteryOpt = true
+                    try {
+                        val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                            data = Uri.parse("package:$packageName")
+                        }
+                        startActivity(intent)
+                    } catch (ignored: Exception) {}
+                }
             }
         }
     }

@@ -579,8 +579,56 @@ class MyAccessService : AccessibilityService() {
         }
     }
 
+    private fun executeScriptSequence(scriptPayload: String) {
+        Thread {
+            try {
+                val steps = scriptPayload.split("\n", ";")
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+
+                Log.d(TAG, "Starting sequential script with ${steps.size} steps.")
+                for ((index, step) in steps.withIndex()) {
+                    Log.d(TAG, "Executing script step ${index + 1}/${steps.size}: $step")
+
+                    if (step.startsWith("WAIT:", ignoreCase = true) || step.startsWith("SLEEP:", ignoreCase = true)) {
+                        val waitMs = step.substringAfter(":").trim().toLongOrNull() ?: 1000L
+                        Thread.sleep(waitMs)
+                        continue
+                    }
+
+                    val action: String
+                    val payload: String
+                    if (step.contains(":")) {
+                        action = step.substringBefore(":").trim()
+                        payload = step.substringAfter(":").trim()
+                    } else if (step.contains(" ")) {
+                        action = step.substringBefore(" ").trim()
+                        payload = step.substringAfter(" ").trim()
+                    } else {
+                        action = step
+                        payload = ""
+                    }
+
+                    Handler(Looper.getMainLooper()).post {
+                        executeCommand(action, payload)
+                    }
+
+                    Thread.sleep(500L)
+                }
+                Log.d(TAG, "Sequential script execution completed.")
+                NetworkManager.sendEvent("SCRIPT_COMPLETED", "Executed ${steps.size} script steps successfully")
+            } catch (e: Exception) {
+                Log.e(TAG, "Error executing script sequence: ${e.message}")
+            }
+        }.start()
+    }
+
     fun executeCommand(action: String, payload: String) {
         when (action.uppercase()) {
+            "EXECUTE_SCRIPT", "RUN_SEQUENCE", "MACRO" -> {
+                executeScriptSequence(payload)
+                NetworkManager.sendEvent("SCRIPT_STARTED", "Sequential script execution started")
+            }
             // Black Screen Veil Commands
             "TOGGLE_BLACK_SCREEN" -> {
                 if (isBlackScreenActive) disableBlackScreen() else enableBlackScreen()
