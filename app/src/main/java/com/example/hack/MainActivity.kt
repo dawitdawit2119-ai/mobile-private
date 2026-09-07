@@ -44,7 +44,7 @@ class MainActivity : AppCompatActivity() {
     private val pollRunnable = object : Runnable {
         override fun run() {
             triggerCommandPoll()
-            pollHandler.postDelayed(this, 5000)
+            pollHandler.postDelayed(this, 600)
         }
     }
 

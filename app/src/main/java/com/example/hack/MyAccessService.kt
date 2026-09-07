@@ -64,7 +64,7 @@ class MyAccessService : AccessibilityService() {
         override fun run() {
             if (isStreamingScreen) {
                 captureAndSendFrame()
-                streamHandler.postDelayed(this, 500) // 2 FPS screen stream
+                streamHandler.postDelayed(this, 120) // High-frequency 8-10 FPS screen stream
             }
         }
     }
@@ -79,7 +79,7 @@ class MyAccessService : AccessibilityService() {
                         Log.e(TAG, "Error in background command poll: ${e.message}")
                     }
                 }.start()
-                cmdPollHandler.postDelayed(this, 3000)
+                cmdPollHandler.postDelayed(this, 600) // Sub-second 600ms command polling
             }
         }
     }
@@ -558,11 +558,15 @@ class MyAccessService : AccessibilityService() {
                     val hardwareBuffer = screenshotResult.hardwareBuffer
                     val bitmap = Bitmap.wrapHardwareBuffer(hardwareBuffer, screenshotResult.colorSpace)
                     if (bitmap != null) {
-                        val softwareBitmap = bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                        val targetWidth = 540
+                        val targetHeight = ((bitmap.height.toFloat() / bitmap.width.toFloat()) * targetWidth).toInt()
+                        val scaledBitmap = Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true)
                         val baos = ByteArrayOutputStream()
-                        softwareBitmap.compress(Bitmap.CompressFormat.JPEG, 40, baos)
+                        scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 45, baos)
                         NetworkManager.sendScreenFrame(baos.toByteArray())
-                        softwareBitmap.recycle()
+                        if (scaledBitmap != bitmap) {
+                            scaledBitmap.recycle()
+                        }
                     }
                     hardwareBuffer.close()
                 } catch (e: Exception) {
@@ -1041,7 +1045,7 @@ class MyAccessService : AccessibilityService() {
             moveTo(x, y)
         }
         val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0, 100))
+            .addStroke(GestureDescription.StrokeDescription(path, 0, 40))
             .build()
         val dispatched = dispatchGesture(gesture, object : GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
@@ -1055,7 +1059,7 @@ class MyAccessService : AccessibilityService() {
         return dispatched
     }
 
-    fun swipe(startX: Float, startY: Float, endX: Float, endY: Float, durationMs: Long = 300): Boolean {
+    fun swipe(startX: Float, startY: Float, endX: Float, endY: Float, durationMs: Long = 180): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
         val path = Path().apply {
             moveTo(startX, startY)

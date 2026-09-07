@@ -693,7 +693,7 @@
                              onmouseleave="handleMouseLeave(event)"
                              onwheel="handleWheelScroll(event)"
                              ondragstart="return false;">
-                            <img id="screenImage" style="display: none;" alt="Live Device Screen" onload="drawFrameToCanvas()" draggable="false" ondragstart="return false;" />
+                            <img id="screenImage" style="display: none;" alt="Live Device Screen" onload="onFrameImageLoaded()" draggable="false" ondragstart="return false;" />
                             <canvas id="recordCanvas" style="display: none;"></canvas>
                             <div id="screenPlaceholder" class="screen-placeholder">
                                 <svg class="svg-icon" viewBox="0 0 24 24" style="width: 42px; height: 42px; margin-bottom: 8px; color: var(--text-sub);"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
@@ -1009,6 +1009,22 @@
             }
         }
 
+        let isStreamActive = false;
+
+        function loadNextScreenFrame() {
+            if (!isStreamActive) return;
+            const targetDev = globalDeviceId || 'ALL';
+            const img = document.getElementById('screenImage');
+            img.src = `/api/screen/latest?deviceId=${encodeURIComponent(targetDev)}&t=${Date.now()}`;
+        }
+
+        function onFrameImageLoaded() {
+            drawFrameToCanvas();
+            if (isStreamActive) {
+                setTimeout(loadNextScreenFrame, 100);
+            }
+        }
+
         function checkStreamStatus() {
             const targetDev = globalDeviceId || 'ALL';
             fetch(`/api/screen/status?deviceId=${encodeURIComponent(targetDev)}`)
@@ -1023,8 +1039,13 @@
                         badge.innerHTML = '<span class="pill-dot"></span>LIVE STREAMING';
                         placeholder.style.display = 'none';
                         img.style.display = 'block';
-                        img.src = `/api/screen/latest?deviceId=${encodeURIComponent(targetDev)}&t=${Date.now()}`;
+                        
+                        if (!isStreamActive) {
+                            isStreamActive = true;
+                            loadNextScreenFrame();
+                        }
                     } else {
+                        isStreamActive = false;
                         badge.className = 'pill pill-offline';
                         badge.innerText = 'STANDBY';
                         if (!img.complete || img.style.display === 'none') {
