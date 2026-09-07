@@ -1029,20 +1029,14 @@
             const container = document.getElementById('screenContainer');
             const img = document.getElementById('screenImage');
 
-            if (!img || !img.naturalWidth || !img.naturalHeight) {
-                const rect = container.getBoundingClientRect();
-                const clickX = event.clientX - rect.left;
-                const clickY = event.clientY - rect.top;
-                const scaledX = Math.round((clickX / rect.width) * 1080);
-                const scaledY = Math.round((clickY / rect.height) * 2340);
-                return { x: scaledX, y: scaledY };
-            }
-
             const rect = container.getBoundingClientRect();
             const containerWidth = rect.width;
             const containerHeight = rect.height;
 
-            const imgRatio = img.naturalWidth / img.naturalHeight;
+            const naturalWidth = (img && img.naturalWidth && img.naturalWidth > 0) ? img.naturalWidth : 1080;
+            const naturalHeight = (img && img.naturalHeight && img.naturalHeight > 0) ? img.naturalHeight : 2340;
+
+            const imgRatio = naturalWidth / naturalHeight;
             const containerRatio = containerWidth / containerHeight;
 
             let renderWidth, renderHeight, offsetX, offsetY;
@@ -1059,15 +1053,17 @@
                 offsetY = (containerHeight - renderHeight) / 2;
             }
 
-            const clickX = event.clientX - rect.left - offsetX;
-            const clickY = event.clientY - rect.top - offsetY;
+            const clientX = (event.touches && event.touches.length > 0) ? event.touches[0].clientX : (event.changedTouches && event.changedTouches.length > 0 ? event.changedTouches[0].clientX : event.clientX);
+            const clientY = (event.touches && event.touches.length > 0) ? event.touches[0].clientY : (event.changedTouches && event.changedTouches.length > 0 ? event.changedTouches[0].clientY : event.clientY);
 
-            if (clickX < 0 || clickX > renderWidth || clickY < 0 || clickY > renderHeight) {
-                return null;
-            }
+            const clickX = clientX - rect.left - offsetX;
+            const clickY = clientY - rect.top - offsetY;
 
-            const scaledX = Math.round((clickX / renderWidth) * img.naturalWidth);
-            const scaledY = Math.round((clickY / renderHeight) * img.naturalHeight);
+            const clampedX = Math.max(0, Math.min(clickX, renderWidth));
+            const clampedY = Math.max(0, Math.min(clickY, renderHeight));
+
+            const scaledX = Math.round((clampedX / renderWidth) * naturalWidth);
+            const scaledY = Math.round((clampedY / renderHeight) * naturalHeight);
             return { x: scaledX, y: scaledY };
         }
 
@@ -1094,15 +1090,31 @@
             const deltaY = Math.abs(endCoords.y - dragStartY);
             const duration = Date.now() - dragStartTime;
 
-            if (deltaX < 15 && deltaY < 15) {
+            if (deltaX < 10 && deltaY < 10) {
                 sendDirectAction('CLICK_XY', `${dragStartX},${dragStartY}`);
             } else {
-                sendDirectAction('SWIPE', `${dragStartX},${dragStartY},${endCoords.x},${endCoords.y},${Math.max(duration, 200)}`);
+                sendDirectAction('SWIPE', `${dragStartX},${dragStartY},${endCoords.x},${endCoords.y},${Math.max(duration, 250)}`);
             }
         }
 
         function handleMouseLeave(event) {
-            isMouseDown = false;
+            if (isMouseDown) {
+                handleMouseUp(event);
+            }
+        }
+
+        function handleTouchStart(event) {
+            event.preventDefault();
+            handleMouseDown(event);
+        }
+
+        function handleTouchMove(event) {
+            event.preventDefault();
+        }
+
+        function handleTouchEnd(event) {
+            event.preventDefault();
+            handleMouseUp(event);
         }
 
         let lastWheelTime = 0;
