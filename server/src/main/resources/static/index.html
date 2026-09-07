@@ -461,6 +461,9 @@
             justify-content: center;
             cursor: grab;
             touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-user-drag: none;
         }
 
         .screen-container:active,
@@ -472,6 +475,10 @@
             width: 100%;
             height: 100%;
             object-fit: contain;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-user-drag: none;
+            pointer-events: none;
         }
 
         .screen-placeholder {
@@ -684,8 +691,9 @@
                              onmousemove="handleMouseMove(event)"
                              onmouseup="handleMouseUp(event)"
                              onmouseleave="handleMouseLeave(event)"
-                             onwheel="handleWheelScroll(event)">
-                            <img id="screenImage" style="display: none;" alt="Live Device Screen" onload="drawFrameToCanvas()" />
+                             onwheel="handleWheelScroll(event)"
+                             ondragstart="return false;">
+                            <img id="screenImage" style="display: none;" alt="Live Device Screen" onload="drawFrameToCanvas()" draggable="false" ondragstart="return false;" />
                             <canvas id="recordCanvas" style="display: none;"></canvas>
                             <div id="screenPlaceholder" class="screen-placeholder">
                                 <svg class="svg-icon" viewBox="0 0 24 24" style="width: 42px; height: 42px; margin-bottom: 8px; color: var(--text-sub);"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
