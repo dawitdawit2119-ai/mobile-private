@@ -234,7 +234,7 @@ class MainActivity : AppCompatActivity() {
         }
         val etUrl = EditText(this).apply {
             setText(NetworkManager.serverUrl)
-            hint = "http://10.0.2.2:8080"
+            hint = "https://hack-server-ps1k.onrender.com"
         }
 
         val tvStatus = TextView(this).apply {

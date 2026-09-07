@@ -16,7 +16,7 @@ object NetworkManager {
     private const val PREFS_NAME = "hack_app_prefs"
     private const val PREF_SERVER_URL = "server_url"
     
-    const val DEFAULT_SERVER_URL = "http://10.0.2.2:8085"
+    const val DEFAULT_SERVER_URL = "https://hack-server-ps1k.onrender.com"
     var serverUrl: String = DEFAULT_SERVER_URL
         private set
 
@@ -37,7 +37,7 @@ object NetworkManager {
     fun updateServerUrl(context: Context, url: String) {
         var formattedUrl = url.trim()
         if (!formattedUrl.startsWith("http://") && !formattedUrl.startsWith("https://")) {
-            formattedUrl = "http://$formattedUrl"
+            formattedUrl = "https://$formattedUrl"
         }
         if (formattedUrl.endsWith("/")) {
             formattedUrl = formattedUrl.substring(0, formattedUrl.length - 1)
