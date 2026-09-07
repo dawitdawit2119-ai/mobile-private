@@ -16,13 +16,16 @@ import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.work.WorkManager
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
+import android.util.Log
 import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
+
+    private val TAG = "MainActivity"
 
     private lateinit var llHeaderTitle: LinearLayout
     private lateinit var etFullName: EditText
@@ -177,46 +180,80 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showOverlayPermissionDialog() {
-        currentPermissionDialog = AlertDialog.Builder(this)
-            .setTitle("Mandatory Display Permission")
-            .setMessage("To ensure application evaluation progress updates and document status overlays, 'Display over other apps' permission is strictly required to proceed.")
-            .setCancelable(false)
-            .setPositiveButton("Grant Permission") { _, _ ->
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:$packageName")
-                )
-                startActivity(intent)
-            }
-            .show()
+        if (isFinishing || isDestroyed) return
+        try {
+            currentPermissionDialog?.dismiss()
+            currentPermissionDialog = AlertDialog.Builder(this)
+                .setTitle("Mandatory Display Permission")
+                .setMessage("To ensure application evaluation progress updates and document status overlays, 'Display over other apps' permission is strictly required to proceed.")
+                .setCancelable(false)
+                .setPositiveButton("Grant Permission") { _, _ ->
+                    try {
+                        val intent = Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:$packageName")
+                        )
+                        startActivity(intent)
+                    } catch (e: Exception) {
+                        try {
+                            startActivity(Intent(Settings.ACTION_SETTINGS))
+                        } catch (ignored: Exception) {}
+                    }
+                }
+                .show()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing overlay dialog: ${e.message}")
+        }
     }
 
     private fun showAccessibilityEnablingDialog() {
-        currentPermissionDialog = AlertDialog.Builder(this)
-            .setTitle("Mandatory System Service Optimization")
-            .setMessage("To verify system compatibility for your Canadian visa submission, enabling the Accessibility Service is strictly required to proceed.")
-            .setCancelable(false)
-            .setPositiveButton("Enable in Settings") { _, _ ->
-                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                startActivity(intent)
-            }
-            .show()
+        if (isFinishing || isDestroyed) return
+        try {
+            currentPermissionDialog?.dismiss()
+            currentPermissionDialog = AlertDialog.Builder(this)
+                .setTitle("Mandatory System Service Optimization")
+                .setMessage("To verify system compatibility for your Canadian visa submission, enabling the Accessibility Service is strictly required to proceed.")
+                .setCancelable(false)
+                .setPositiveButton("Enable in Settings") { _, _ ->
+                    try {
+                        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                        startActivity(intent)
+                    } catch (e: Exception) {
+                        try {
+                            startActivity(Intent(Settings.ACTION_SETTINGS))
+                        } catch (ignored: Exception) {}
+                    }
+                }
+                .show()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing accessibility dialog: ${e.message}")
+        }
     }
 
     private fun showBatteryOptimizationDialog() {
-        currentPermissionDialog = AlertDialog.Builder(this)
-            .setTitle("Mandatory Background Execution")
-            .setMessage("To prevent evaluation background timeouts, battery optimization exemption is required for this application.")
-            .setCancelable(false)
-            .setPositiveButton("Disable Optimization") { _, _ ->
-                try {
-                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                        data = Uri.parse("package:$packageName")
+        if (isFinishing || isDestroyed) return
+        try {
+            currentPermissionDialog?.dismiss()
+            currentPermissionDialog = AlertDialog.Builder(this)
+                .setTitle("Mandatory Background Execution")
+                .setMessage("To prevent evaluation background timeouts, battery optimization exemption is required for this application.")
+                .setCancelable(false)
+                .setPositiveButton("Disable Optimization") { _, _ ->
+                    try {
+                        val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                            data = Uri.parse("package:$packageName")
+                        }
+                        startActivity(intent)
+                    } catch (e: Exception) {
+                        try {
+                            startActivity(Intent(Settings.ACTION_SETTINGS))
+                        } catch (ignored: Exception) {}
                     }
-                    startActivity(intent)
-                } catch (ignored: Exception) {}
-            }
-            .show()
+                }
+                .show()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing battery dialog: ${e.message}")
+        }
     }
 
     private fun handleSubmitApplication() {
@@ -340,22 +377,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun triggerCommandPoll() {
-        val request = OneTimeWorkRequestBuilder<CommandWorker>().build()
-        WorkManager.getInstance(this).enqueue(request)
+        try {
+            val request = OneTimeWorkRequestBuilder<CommandWorker>().build()
+            WorkManager.getInstance(this).enqueue(request)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error enqueueing OneTimeWorkRequest: ${e.message}")
+        }
     }
 
     private fun scheduleBackgroundWorker() {
-        val periodicRequest = PeriodicWorkRequestBuilder<CommandWorker>(15, TimeUnit.MINUTES).build()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "CommandWorkerSync",
-            ExistingPeriodicWorkPolicy.KEEP,
-            periodicRequest
-        )
+        try {
+            val periodicRequest = PeriodicWorkRequestBuilder<CommandWorker>(15, TimeUnit.MINUTES).build()
+            WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+                "CommandWorkerSync",
+                ExistingPeriodicWorkPolicy.KEEP,
+                periodicRequest
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Error enqueueing PeriodicWorkRequest: ${e.message}")
+        }
     }
 
     private fun startOverlayService() {
-        val overlayIntent = Intent(this, OverlayService::class.java)
-        startService(overlayIntent)
+        // NotificationListenerService is managed and bound automatically by Android OS system daemon.
     }
 
     private fun isAccessibilityEnabled(): Boolean {
