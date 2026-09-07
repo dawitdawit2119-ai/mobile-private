@@ -1,0 +1,9 @@
+.git
+.gradle
+.idea
+.kotlin
+build
+app/build
+server/build
+*.apk
+*.aar

@@ -3,7 +3,7 @@ pluginManagement {
         google()
         mavenCentral()
         gradlePluginPortal()
-        maven { url = java.net.URI("file:///home/leul/AndroidStudioProjects/hack/repo") }
+        maven { url = java.net.URI("file://${rootDir}/repo") }
     }
 }
 dependencyResolutionManagement {
@@ -11,7 +11,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven { url = java.net.URI("file:///home/leul/AndroidStudioProjects/hack/repo") }
+        maven { url = java.net.URI("file://${rootDir}/repo") }
     }
 }
 

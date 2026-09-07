@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: hack-server
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    plan: free
+    region: frankfurt
+    envVars:
+      - key: PORT
+        value: 8085
