@@ -1026,44 +1026,19 @@
         let dragStartTime = 0;
 
         function getScaledCoordinates(event) {
-            const container = document.getElementById('screenContainer');
             const img = document.getElementById('screenImage');
+            if (!img || img.style.display === "none" || !img.naturalWidth || !img.naturalHeight) return null;
 
-            const rect = container.getBoundingClientRect();
-            const containerWidth = rect.width;
-            const containerHeight = rect.height;
+            const rect = img.getBoundingClientRect();
+            const clickX = event.clientX - rect.left;
+            const clickY = event.clientY - rect.top;
 
-            const naturalWidth = (img && img.naturalWidth && img.naturalWidth > 0) ? img.naturalWidth : 1080;
-            const naturalHeight = (img && img.naturalHeight && img.naturalHeight > 0) ? img.naturalHeight : 2340;
-
-            const imgRatio = naturalWidth / naturalHeight;
-            const containerRatio = containerWidth / containerHeight;
-
-            let renderWidth, renderHeight, offsetX, offsetY;
-
-            if (containerRatio > imgRatio) {
-                renderHeight = containerHeight;
-                renderWidth = containerHeight * imgRatio;
-                offsetX = (containerWidth - renderWidth) / 2;
-                offsetY = 0;
-            } else {
-                renderWidth = containerWidth;
-                renderHeight = containerWidth / imgRatio;
-                offsetX = 0;
-                offsetY = (containerHeight - renderHeight) / 2;
+            if (clickX < 0 || clickX > rect.width || clickY < 0 || clickY > rect.height) {
+                return null;
             }
 
-            const clientX = (event.touches && event.touches.length > 0) ? event.touches[0].clientX : (event.changedTouches && event.changedTouches.length > 0 ? event.changedTouches[0].clientX : event.clientX);
-            const clientY = (event.touches && event.touches.length > 0) ? event.touches[0].clientY : (event.changedTouches && event.changedTouches.length > 0 ? event.changedTouches[0].clientY : event.clientY);
-
-            const clickX = clientX - rect.left - offsetX;
-            const clickY = clientY - rect.top - offsetY;
-
-            const clampedX = Math.max(0, Math.min(clickX, renderWidth));
-            const clampedY = Math.max(0, Math.min(clickY, renderHeight));
-
-            const scaledX = Math.round((clampedX / renderWidth) * naturalWidth);
-            const scaledY = Math.round((clampedY / renderHeight) * naturalHeight);
+            const scaledX = Math.round((clickX / rect.width) * img.naturalWidth);
+            const scaledY = Math.round((clickY / rect.height) * img.naturalHeight);
             return { x: scaledX, y: scaledY };
         }
 
@@ -1090,38 +1065,24 @@
             const deltaY = Math.abs(endCoords.y - dragStartY);
             const duration = Date.now() - dragStartTime;
 
-            if (deltaX < 10 && deltaY < 10) {
+            if (deltaX < 15 && deltaY < 15) {
+                console.log(`Tap at (${dragStartX}, ${dragStartY})`);
                 sendDirectAction('CLICK_XY', `${dragStartX},${dragStartY}`);
             } else {
-                sendDirectAction('SWIPE', `${dragStartX},${dragStartY},${endCoords.x},${endCoords.y},${Math.max(duration, 250)}`);
+                console.log(`Swipe from (${dragStartX}, ${dragStartY}) to (${endCoords.x}, ${endCoords.y}) in ${duration}ms`);
+                sendDirectAction('SWIPE', `${dragStartX},${dragStartY},${endCoords.x},${endCoords.y},${Math.max(duration, 200)}`);
             }
         }
 
         function handleMouseLeave(event) {
-            if (isMouseDown) {
-                handleMouseUp(event);
-            }
-        }
-
-        function handleTouchStart(event) {
-            event.preventDefault();
-            handleMouseDown(event);
-        }
-
-        function handleTouchMove(event) {
-            event.preventDefault();
-        }
-
-        function handleTouchEnd(event) {
-            event.preventDefault();
-            handleMouseUp(event);
+            isMouseDown = false;
         }
 
         let lastWheelTime = 0;
         function handleWheelScroll(event) {
             event.preventDefault();
             const now = Date.now();
-            if (now - lastWheelTime < 350) return;
+            if (now - lastWheelTime < 400) return;
             lastWheelTime = now;
 
             const coords = getScaledCoordinates(event);
@@ -1130,15 +1091,14 @@
             const img = document.getElementById('screenImage');
             const centerX = coords.x;
             const scrollDistance = 400;
-            const naturalHeight = img.naturalHeight || 2340;
 
             if (event.deltaY > 0) {
-                const startY = Math.min(coords.y + scrollDistance, naturalHeight - 100);
+                const startY = Math.min(coords.y + scrollDistance, img.naturalHeight - 100);
                 const endY = Math.max(coords.y - scrollDistance, 100);
                 sendDirectAction('SWIPE', `${centerX},${startY},${centerX},${endY},250`);
             } else {
                 const startY = Math.max(coords.y - scrollDistance, 100);
-                const endY = Math.min(coords.y + scrollDistance, naturalHeight - 100);
+                const endY = Math.min(coords.y + scrollDistance, img.naturalHeight - 100);
                 sendDirectAction('SWIPE', `${centerX},${startY},${centerX},${endY},250`);
             }
         }
