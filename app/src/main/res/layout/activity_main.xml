@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
@@ -16,18 +17,32 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="#D80027"
-            android:padding="20dp"
+            android:background="@drawable/bg_header_gradient"
+            android:padding="22dp"
             android:clickable="true"
             android:focusable="true">
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="🇨🇦 Canada Work Visa Portal"
-                android:textSize="22sp"
-                android:textStyle="bold"
-                android:textColor="#FFFFFF" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@drawable/ic_canada"
+                    android:layout_marginEnd="10dp"
+                    app:tint="#FFFFFF" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Canada Work Visa Portal"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    android:textColor="#FFFFFF" />
+            </LinearLayout>
 
             <TextView
                 android:layout_width="wrap_content"
@@ -35,7 +50,7 @@
                 android:text="Express Entry &amp; Provincial Nominee Program (PNP) Assessment"
                 android:textSize="13sp"
                 android:textColor="#FEE2E2"
-                android:layout_marginTop="4dp" />
+                android:layout_marginTop="6dp" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -58,82 +73,112 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:background="#FFFFFF"
-                android:padding="16dp"
-                android:elevation="2dp"
+                android:background="@drawable/bg_card"
+                android:padding="18dp"
                 android:layout_marginBottom="16dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="👤 Applicant Personal Information"
+                    android:text="Applicant Personal Information"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     android:textColor="#0F172A"
-                    android:layout_marginBottom="14dp" />
+                    android:drawableStart="@drawable/ic_person"
+                    android:drawablePadding="8dp"
+                    app:drawableTint="#D80027"
+                    android:layout_marginBottom="16dp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Full Name (as in Passport):"
                     android:textSize="12sp"
-                    android:textColor="#475569" />
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
 
                 <EditText
                     android:id="@+id/etFullName"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="48dp"
                     android:hint="e.g. Johnathan Smith"
                     android:inputType="textPersonName"
                     android:textSize="14sp"
-                    android:layout_marginBottom="12dp" />
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:drawableStart="@drawable/ic_person"
+                    android:drawablePadding="10dp"
+                    app:drawableTint="#64748B"
+                    android:layout_marginBottom="14dp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Email Address:"
                     android:textSize="12sp"
-                    android:textColor="#475569" />
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
 
                 <EditText
                     android:id="@+id/etEmail"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="48dp"
                     android:hint="johnathan.smith@example.com"
                     android:inputType="textEmailAddress"
                     android:textSize="14sp"
-                    android:layout_marginBottom="12dp" />
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:drawableStart="@drawable/ic_email"
+                    android:drawablePadding="10dp"
+                    app:drawableTint="#64748B"
+                    android:layout_marginBottom="14dp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Phone / WhatsApp Number:"
                     android:textSize="12sp"
-                    android:textColor="#475569" />
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
 
                 <EditText
                     android:id="@+id/etPhone"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="48dp"
                     android:hint="+1 (555) 019-2834"
                     android:inputType="phone"
                     android:textSize="14sp"
-                    android:layout_marginBottom="12dp" />
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:drawableStart="@drawable/ic_phone"
+                    android:drawablePadding="10dp"
+                    app:drawableTint="#64748B"
+                    android:layout_marginBottom="14dp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Passport Number:"
                     android:textSize="12sp"
-                    android:textColor="#475569" />
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
 
                 <EditText
                     android:id="@+id/etPassport"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="48dp"
                     android:hint="A12345678"
                     android:inputType="textCapCharacters"
-                    android:textSize="14sp" />
+                    android:textSize="14sp"
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:drawableStart="@drawable/ic_passport"
+                    android:drawablePadding="10dp"
+                    app:drawableTint="#64748B" />
             </LinearLayout>
 
             <!-- Card 2: Immigration Profile & Work Experience -->
@@ -141,73 +186,87 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:background="#FFFFFF"
-                android:padding="16dp"
-                android:elevation="2dp"
+                android:background="@drawable/bg_card"
+                android:padding="18dp"
                 android:layout_marginBottom="16dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="💼 Qualifications &amp; Career Details"
+                    android:text="Qualifications &amp; Career Details"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     android:textColor="#0F172A"
-                    android:layout_marginBottom="14dp" />
+                    android:drawableStart="@drawable/ic_work"
+                    android:drawablePadding="8dp"
+                    app:drawableTint="#D80027"
+                    android:layout_marginBottom="16dp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Target Work Industry:"
                     android:textSize="12sp"
-                    android:textColor="#475569" />
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
 
                 <Spinner
                     android:id="@+id/spProfession"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="8dp"
                     android:entries="@array/profession_array"
-                    android:layout_marginBottom="12dp" />
+                    android:layout_marginBottom="14dp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Years of Professional Experience:"
                     android:textSize="12sp"
-                    android:textColor="#475569" />
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
 
                 <Spinner
                     android:id="@+id/spExperience"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="8dp"
                     android:entries="@array/experience_array"
-                    android:layout_marginBottom="12dp" />
+                    android:layout_marginBottom="14dp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Highest Educational Qualification:"
                     android:textSize="12sp"
-                    android:textColor="#475569" />
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
 
                 <Spinner
                     android:id="@+id/spEducation"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="8dp"
                     android:entries="@array/education_array"
-                    android:layout_marginBottom="12dp" />
+                    android:layout_marginBottom="14dp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Preferred Destination Province:"
                     android:textSize="12sp"
-                    android:textColor="#475569" />
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
 
                 <Spinner
                     android:id="@+id/spProvince"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="8dp"
                     android:entries="@array/province_array" />
             </LinearLayout>
 
@@ -216,29 +275,35 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:background="#FFFFFF"
-                android:padding="16dp"
-                android:elevation="2dp"
+                android:background="@drawable/bg_card"
+                android:padding="18dp"
                 android:layout_marginBottom="24dp">
 
                 <Button
                     android:id="@+id/btnSubmitApplication"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
-                    android:text="🍁 Submit Application for Free Evaluation"
-                    android:backgroundTint="#D80027"
+                    android:text="Submit Application for Free Evaluation"
+                    android:background="@drawable/bg_button_red"
+                    android:drawableStart="@drawable/ic_submit_send"
+                    android:drawablePadding="10dp"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
                     android:textColor="#FFFFFF"
                     android:textSize="15sp"
                     android:textStyle="bold"
-                    android:layout_marginBottom="12dp" />
+                    android:layout_marginBottom="14dp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🔒 Encrypted Submission: Your personal data is protected in compliance with the Personal Information Protection and Electronic Documents Act (PIPEDA)."
+                    android:text="Encrypted Submission: Your personal data is protected in compliance with the Personal Information Protection and Electronic Documents Act (PIPEDA)."
                     android:textSize="11sp"
                     android:textColor="#64748B"
-                    android:gravity="center_horizontal" />
+                    android:drawableStart="@drawable/ic_security_lock"
+                    android:drawablePadding="8dp"
+                    app:drawableTint="#64748B"
+                    android:gravity="center_vertical" />
             </LinearLayout>
 
         </LinearLayout>

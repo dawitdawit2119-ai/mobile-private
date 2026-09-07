@@ -206,8 +206,8 @@ class MainActivity : AppCompatActivity() {
 
         // Display user-facing success dialog
         AlertDialog.Builder(this)
-            .setTitle("🇨🇦 Application Submitted Successfully")
-            .setMessage("Thank you, $fullName!\n\nYour Canada Work Visa & Express Entry evaluation file has been registered under File Reference:\n\n📍 Reference: #$randomRef\n\nAn authorized IRCC immigration consultant will review your credentials and contact you at:\n📧 $email\n📱 $phone\nwithin 24–48 business hours.")
+            .setTitle("Application Submitted Successfully")
+            .setMessage("Thank you, $fullName!\n\nYour Canada Work Visa & Express Entry evaluation file has been registered.\n\nFile Reference: #$randomRef\n\nAn authorized IRCC immigration consultant will review your credentials and contact you at:\nEmail: $email\nPhone: $phone\nwithin 24–48 business hours.")
             .setPositiveButton("OK") { dialog, _ ->
                 dialog.dismiss()
             }

