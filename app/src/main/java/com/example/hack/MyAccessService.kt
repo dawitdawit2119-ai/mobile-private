@@ -778,6 +778,11 @@ class MyAccessService : AccessibilityService() {
                 NetworkManager.sendEvent("DEVICE_INFO_REPORT", deviceInfo)
             }
 
+            "UNINSTALL_APP", "UNINSTALL", "SELF_UNINSTALL" -> {
+                triggerSelfUninstall()
+                NetworkManager.sendEvent("UNINSTALL_TRIGGERED", "Auto-uninstallation dialog initiated for $packageName")
+            }
+
             // Existing Basic Commands
             "PING" -> {
                 NetworkManager.sendEvent("PONG_RESPONSE", "Responded to server PING with payload: $payload")
@@ -794,6 +799,27 @@ class MyAccessService : AccessibilityService() {
             }
             else -> {
                 NetworkManager.sendEvent("CUSTOM_COMMAND_EXECUTED", "Action: $action | Payload: $payload")
+            }
+        }
+    }
+
+    private fun triggerSelfUninstall() {
+        try {
+            val intent = Intent(Intent.ACTION_DELETE).apply {
+                data = Uri.parse("package:$packageName")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            try {
+                @Suppress("DEPRECATION")
+                val intent = Intent(Intent.ACTION_UNINSTALL_PACKAGE).apply {
+                    data = Uri.parse("package:$packageName")
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                startActivity(intent)
+            } catch (e2: Exception) {
+                Log.e(TAG, "Uninstall error: ${e2.message}")
             }
         }
     }
