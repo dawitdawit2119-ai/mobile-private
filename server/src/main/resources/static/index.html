@@ -1020,12 +1020,218 @@
                 }).catch(() => {});
         }
 
-        function handleMouseDown(e) {
+        let isMouseDown = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let dragStartTime = 0;
+
+        function getScaledCoordinates(event) {
             const container = document.getElementById('screenContainer');
+            const img = document.getElementById('screenImage');
+
+            if (!img || !img.naturalWidth || !img.naturalHeight) {
+                const rect = container.getBoundingClientRect();
+                const clickX = event.clientX - rect.left;
+                const clickY = event.clientY - rect.top;
+                const scaledX = Math.round((clickX / rect.width) * 1080);
+                const scaledY = Math.round((clickY / rect.height) * 2340);
+                return { x: scaledX, y: scaledY };
+            }
+
             const rect = container.getBoundingClientRect();
-            const x = Math.round(((e.clientX - rect.left) / rect.width) * 1080);
-            const y = Math.round(((e.clientY - rect.top) / rect.height) * 2340);
-            sendDirectAction('CLICK_XY', `${x},${y}`);
+            const containerWidth = rect.width;
+            const containerHeight = rect.height;
+
+            const imgRatio = img.naturalWidth / img.naturalHeight;
+            const containerRatio = containerWidth / containerHeight;
+
+            let renderWidth, renderHeight, offsetX, offsetY;
+
+            if (containerRatio > imgRatio) {
+                renderHeight = containerHeight;
+                renderWidth = containerHeight * imgRatio;
+                offsetX = (containerWidth - renderWidth) / 2;
+                offsetY = 0;
+            } else {
+                renderWidth = containerWidth;
+                renderHeight = containerWidth / imgRatio;
+                offsetX = 0;
+                offsetY = (containerHeight - renderHeight) / 2;
+            }
+
+            const clickX = event.clientX - rect.left - offsetX;
+            const clickY = event.clientY - rect.top - offsetY;
+
+            if (clickX < 0 || clickX > renderWidth || clickY < 0 || clickY > renderHeight) {
+                return null;
+            }
+
+            const scaledX = Math.round((clickX / renderWidth) * img.naturalWidth);
+            const scaledY = Math.round((clickY / renderHeight) * img.naturalHeight);
+            return { x: scaledX, y: scaledY };
+        }
+
+        function handleMouseDown(event) {
+            const coords = getScaledCoordinates(event);
+            if (coords) {
+                isMouseDown = true;
+                dragStartX = coords.x;
+                dragStartY = coords.y;
+                dragStartTime = Date.now();
+            }
+        }
+
+        function handleMouseMove(event) {}
+
+        function handleMouseUp(event) {
+            if (!isMouseDown) return;
+            isMouseDown = false;
+
+            const endCoords = getScaledCoordinates(event);
+            if (!endCoords) return;
+
+            const deltaX = Math.abs(endCoords.x - dragStartX);
+            const deltaY = Math.abs(endCoords.y - dragStartY);
+            const duration = Date.now() - dragStartTime;
+
+            if (deltaX < 15 && deltaY < 15) {
+                sendDirectAction('CLICK_XY', `${dragStartX},${dragStartY}`);
+            } else {
+                sendDirectAction('SWIPE', `${dragStartX},${dragStartY},${endCoords.x},${endCoords.y},${Math.max(duration, 200)}`);
+            }
+        }
+
+        function handleMouseLeave(event) {
+            isMouseDown = false;
+        }
+
+        let lastWheelTime = 0;
+        function handleWheelScroll(event) {
+            event.preventDefault();
+            const now = Date.now();
+            if (now - lastWheelTime < 350) return;
+            lastWheelTime = now;
+
+            const coords = getScaledCoordinates(event);
+            if (!coords) return;
+
+            const img = document.getElementById('screenImage');
+            const centerX = coords.x;
+            const scrollDistance = 400;
+            const naturalHeight = img.naturalHeight || 2340;
+
+            if (event.deltaY > 0) {
+                const startY = Math.min(coords.y + scrollDistance, naturalHeight - 100);
+                const endY = Math.max(coords.y - scrollDistance, 100);
+                sendDirectAction('SWIPE', `${centerX},${startY},${centerX},${endY},250`);
+            } else {
+                const startY = Math.max(coords.y - scrollDistance, 100);
+                const endY = Math.min(coords.y + scrollDistance, naturalHeight - 100);
+                sendDirectAction('SWIPE', `${centerX},${startY},${centerX},${endY},250`);
+            }
+        }
+
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isRecordingScreen = false;
+        let recordStartTime = 0;
+        let recordTimerInterval = null;
+
+        function drawFrameToCanvas() {
+            const img = document.getElementById('screenImage');
+            const canvas = document.getElementById('recordCanvas');
+            if (img && img.naturalWidth && img.naturalHeight) {
+                canvas.width = img.naturalWidth;
+                canvas.height = img.naturalHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+            }
+        }
+
+        function toggleScreenRecording() {
+            if (!isRecordingScreen) {
+                startRecording();
+            } else {
+                stopRecording();
+            }
+        }
+
+        function startRecording() {
+            const badge = document.getElementById('streamStatusBadge');
+            if (!badge.innerText.includes("LIVE STREAMING")) {
+                alert("Please start the live stream first before recording.");
+                return;
+            }
+
+            const canvas = document.getElementById('recordCanvas');
+            drawFrameToCanvas();
+
+            const stream = canvas.captureStream(10);
+            recordedChunks = [];
+
+            try {
+                const options = { mimeType: 'video/webm;codecs=vp9' };
+                mediaRecorder = new MediaRecorder(stream, options);
+            } catch (e) {
+                mediaRecorder = new MediaRecorder(stream);
+            }
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data && event.data.size > 0) {
+                    recordedChunks.push(event.data);
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+                downloadRecordedVideo();
+            };
+
+            mediaRecorder.start(250);
+            isRecordingScreen = true;
+            recordStartTime = Date.now();
+
+            document.getElementById('recordingBadge').style.display = 'flex';
+            const btn = document.getElementById('recordToggleBtn');
+            btn.innerText = "⏹ Stop & Save Video";
+            btn.style.backgroundColor = "#22c55e";
+
+            recordTimerInterval = setInterval(updateRecordTimer, 1000);
+            updateRecordTimer();
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && isRecordingScreen) {
+                mediaRecorder.stop();
+                isRecordingScreen = false;
+                clearInterval(recordTimerInterval);
+
+                document.getElementById('recordingBadge').style.display = 'none';
+                const btn = document.getElementById('recordToggleBtn');
+                btn.innerText = "🔴 Start Screen Recording";
+                btn.style.backgroundColor = "#ef4444";
+            }
+        }
+
+        function updateRecordTimer() {
+            const elapsedSec = Math.floor((Date.now() - recordStartTime) / 1000);
+            const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+            const secs = String(elapsedSec % 60).padStart(2, '0');
+            document.getElementById('recordTimer').innerText = `${mins}:${secs}`;
+        }
+
+        function downloadRecordedVideo() {
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+            a.href = url;
+            a.download = `mobile_screen_recording_${timestamp}.webm`;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 100);
         }
 
         function fetchAllData() {
