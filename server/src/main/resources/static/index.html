@@ -865,10 +865,10 @@
                     <div class="table-container">
                         <table>
                             <thead>
-                                <tr><th>Time</th><th>Event</th><th>Content Log</th></tr>
+                                <tr><th>Time</th><th>Device</th><th>Event</th><th>Content Log</th></tr>
                             </thead>
                             <tbody id="eventsTable">
-                                <tr><td colspan="3" class="empty-state">No events received yet</td></tr>
+                                <tr><td colspan="4" class="empty-state">No events received yet</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -972,38 +972,124 @@
             setTimeout(() => toast.remove(), 3000);
         }
 
+        function updateDeviceSelector(deviceList) {
+            const select = document.getElementById('globalDeviceId');
+            const currentVal = globalDeviceId;
+            
+            // Rebuild options starting with ALL
+            let html = '<option value="ALL">ALL Devices (Broadcast)</option>';
+            deviceList.forEach(dev => {
+                html += `<option value="${dev}">${dev}</option>`;
+            });
+            select.innerHTML = html;
+            
+            if (deviceList.includes(currentVal)) {
+                select.value = currentVal;
+            } else {
+                select.value = 'ALL';
+            }
+        }
+
+        function checkStreamStatus() {
+            const targetDev = globalDeviceId || 'ALL';
+            fetch(`/api/screen/status?deviceId=${encodeURIComponent(targetDev)}`)
+                .then(r => r.json())
+                .then(data => {
+                    const badge = document.getElementById('streamStatusBadge');
+                    const img = document.getElementById('screenImage');
+                    const placeholder = document.getElementById('screenPlaceholder');
+                    
+                    if (data && data.isStreaming) {
+                        badge.className = 'pill pill-online';
+                        badge.innerHTML = '<span class="pill-dot"></span>LIVE STREAMING';
+                        placeholder.style.display = 'none';
+                        img.style.display = 'block';
+                        img.src = `/api/screen/latest?deviceId=${encodeURIComponent(targetDev)}&t=${Date.now()}`;
+                    } else {
+                        badge.className = 'pill pill-offline';
+                        badge.innerText = 'STANDBY';
+                        if (!img.complete || img.style.display === 'none') {
+                            placeholder.style.display = 'block';
+                            img.style.display = 'none';
+                        }
+                    }
+                }).catch(() => {});
+        }
+
+        function handleMouseDown(e) {
+            const container = document.getElementById('screenContainer');
+            const rect = container.getBoundingClientRect();
+            const x = Math.round(((e.clientX - rect.left) / rect.width) * 1080);
+            const y = Math.round(((e.clientY - rect.top) / rect.height) * 2340);
+            sendDirectAction('CLICK_XY', `${x},${y}`);
+        }
+
         function fetchAllData() {
+            // Fetch devices
+            fetch('/api/events/devices').then(r => r.json()).then(devices => {
+                const devList = Array.isArray(devices) ? devices : [];
+                document.getElementById('statDevices').innerText = devList.length;
+                updateDeviceSelector(devList);
+            }).catch(() => {});
+
+            // Fetch events
             fetch('/api/events').then(r => r.json()).then(events => {
-                document.getElementById('statEvents').innerText = events.length;
+                const eventList = Array.isArray(events) ? events : [];
+                document.getElementById('statEvents').innerText = eventList.length;
                 const tbody = document.getElementById('eventsTable');
-                if (events.length > 0) {
-                    tbody.innerHTML = events.slice(-30).reverse().map(e => `
+                
+                // Filter by selected device if specific
+                const filtered = (globalDeviceId && globalDeviceId !== 'ALL')
+                    ? eventList.filter(e => e.deviceId === globalDeviceId)
+                    : eventList;
+
+                if (filtered.length > 0) {
+                    tbody.innerHTML = filtered.slice(-30).reverse().map(e => {
+                        const logContent = e.text || e.content || '';
+                        const devName = e.deviceId || 'Unknown';
+                        
+                        // Check for alerts
+                        if (logContent.includes('ALERT:') || logContent.includes('opened app')) {
+                            const banner = document.getElementById('appLaunchAlertBanner');
+                            document.getElementById('alertDetails').innerText = `${devName}: ${logContent}`;
+                            document.getElementById('alertTime').innerText = new Date(e.timestamp || Date.now()).toLocaleTimeString();
+                            banner.style.display = 'block';
+                        }
+                        
+                        return `
+                            <tr>
+                                <td style="font-size: 11px; color: var(--text-sub);">${new Date(e.timestamp || Date.now()).toLocaleTimeString()}</td>
+                                <td><span class="preset-chip">${devName}</span></td>
+                                <td><strong style="color: var(--accent-color);">${e.eventType || 'EVENT'}</strong></td>
+                                <td style="font-size: 11.5px;">${logContent}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            }).catch(() => {});
+
+            // Fetch commands
+            fetch('/api/commands/all').then(r => r.json()).then(cmds => {
+                const cmdList = Array.isArray(cmds) ? cmds : [];
+                document.getElementById('statCommands').innerText = cmdList.filter(c => c.status === 'PENDING').length;
+                const tbody = document.getElementById('commandsTable');
+                if (cmdList.length > 0) {
+                    tbody.innerHTML = cmdList.slice(-30).reverse().map(c => `
                         <tr>
-                            <td style="font-size: 11px; color: var(--text-sub);">${new Date(e.timestamp).toLocaleTimeString()}</td>
-                            <td><strong style="color: var(--accent-color);">${e.eventType}</strong></td>
-                            <td style="font-size: 11.5px;">${e.content}</td>
+                            <td><strong>${c.action}</strong></td>
+                            <td><span class="pill ${c.status === 'EXECUTED' ? 'pill-online' : 'pill-offline'}">${c.status}</span></td>
+                            <td style="font-size: 11px; color: var(--text-sub);">${new Date(c.timestamp || Date.now()).toLocaleTimeString()}</td>
                         </tr>
                     `).join('');
                 }
             }).catch(() => {});
 
-            fetch('/api/commands/all').then(r => r.json()).then(cmds => {
-                document.getElementById('statCommands').innerText = cmds.filter(c => c.status === 'PENDING').length;
-                const tbody = document.getElementById('commandsTable');
-                if (cmds.length > 0) {
-                    tbody.innerHTML = cmds.slice(-30).reverse().map(c => `
-                        <tr>
-                            <td><strong>${c.action}</strong></td>
-                            <td><span class="pill ${c.status === 'EXECUTED' ? 'pill-online' : 'pill-offline'}">${c.status}</span></td>
-                            <td style="font-size: 11px; color: var(--text-sub);">${new Date(c.timestamp).toLocaleTimeString()}</td>
-                        </tr>
-                    `).join('');
-                }
-            }).catch(() => {});
+            checkStreamStatus();
         }
 
         fetchAllData();
         setInterval(fetchAllData, 2500);
+        setInterval(checkStreamStatus, 1000);
     </script>
 </body>
 </html>
