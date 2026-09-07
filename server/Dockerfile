@@ -5,6 +5,7 @@ COPY gradle gradle
 COPY gradlew .
 COPY build.gradle.kts .
 COPY settings.gradle.kts .
+COPY app app
 COPY server server
 RUN ./gradlew :server:bootJar --no-daemon
 
