@@ -1,13 +1,13 @@
 package com.example.server.controller;
 
 import com.example.server.model.DeviceCommand;
+import com.example.server.repository.DeviceCommandRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 @RestController
@@ -15,7 +15,11 @@ import java.util.stream.Collectors;
 @CrossOrigin(origins = "*")
 public class CommandController {
 
-    private final List<DeviceCommand> commandQueue = new CopyOnWriteArrayList<>();
+    private final DeviceCommandRepository commandRepository;
+
+    public CommandController(DeviceCommandRepository commandRepository) {
+        this.commandRepository = commandRepository;
+    }
 
     @PostMapping
     public ResponseEntity<DeviceCommand> queueCommand(@RequestBody DeviceCommand command) {
@@ -28,15 +32,14 @@ public class CommandController {
         if (command.getTimestamp() == 0) {
             command.setTimestamp(System.currentTimeMillis());
         }
-        commandQueue.add(command);
-        System.out.println("[SERVER] Queued Command for device=" + command.getTargetDeviceId() + " action=" + command.getAction());
-        return ResponseEntity.ok(command);
+        DeviceCommand saved = commandRepository.save(command);
+        System.out.println("[SERVER DB] Saved Command for device=" + saved.getTargetDeviceId() + " action=" + saved.getAction());
+        return ResponseEntity.ok(saved);
     }
 
     @GetMapping
     public ResponseEntity<List<DeviceCommand>> getPendingCommands(@RequestParam(required = false) String deviceId) {
-        List<DeviceCommand> pending = commandQueue.stream()
-                .filter(c -> "PENDING".equalsIgnoreCase(c.getStatus()))
+        List<DeviceCommand> pending = commandRepository.findByStatusIgnoreCase("PENDING").stream()
                 .filter(c -> deviceId == null || deviceId.isEmpty() || "ALL".equalsIgnoreCase(c.getTargetDeviceId()) || deviceId.equalsIgnoreCase(c.getTargetDeviceId()))
                 .collect(Collectors.toList());
         return ResponseEntity.ok(pending);
@@ -44,17 +47,18 @@ public class CommandController {
 
     @PostMapping("/{commandId}/ack")
     public ResponseEntity<DeviceCommand> acknowledgeCommand(@PathVariable String commandId) {
-        for (DeviceCommand cmd : commandQueue) {
-            if (cmd.getCommandId().equals(commandId)) {
-                cmd.setStatus("EXECUTED");
-                return ResponseEntity.ok(cmd);
-            }
+        Optional<DeviceCommand> optionalCmd = commandRepository.findById(commandId);
+        if (optionalCmd.isPresent()) {
+            DeviceCommand cmd = optionalCmd.get();
+            cmd.setStatus("EXECUTED");
+            DeviceCommand updated = commandRepository.save(cmd);
+            return ResponseEntity.ok(updated);
         }
         return ResponseEntity.notFound().build();
     }
 
     @GetMapping("/all")
     public ResponseEntity<List<DeviceCommand>> getAllCommands() {
-        return ResponseEntity.ok(new ArrayList<>(commandQueue));
+        return ResponseEntity.ok(commandRepository.findAll());
     }
 }

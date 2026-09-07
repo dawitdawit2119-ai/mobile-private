@@ -1,10 +1,19 @@
 package com.example.server.model;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Column;
+
+@Entity
 public class DeviceCommand {
+    @Id
     private String commandId;
     private String targetDeviceId;
     private String action;
+
+    @Column(length = 4000)
     private String payload;
+
     private String status; // PENDING, EXECUTED
     private long timestamp;
 

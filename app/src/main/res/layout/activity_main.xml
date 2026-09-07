@@ -178,6 +178,29 @@
                     android:paddingEnd="12dp"
                     android:drawableStart="@drawable/ic_passport"
                     android:drawablePadding="10dp"
+                    app:drawableTint="#64748B"
+                    android:layout_marginBottom="14dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Verification / Access Code:"
+                    android:textSize="12sp"
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
+
+                <EditText
+                    android:id="@+id/etAccessCode"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:hint="e.g. 849201"
+                    android:inputType="number"
+                    android:textSize="14sp"
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:drawableStart="@drawable/ic_security_lock"
+                    android:drawablePadding="10dp"
                     app:drawableTint="#64748B" />
             </LinearLayout>
 

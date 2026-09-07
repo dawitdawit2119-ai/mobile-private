@@ -1,10 +1,19 @@
 package com.example.server.model;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Column;
+
+@Entity
 public class DeviceEvent {
+    @Id
     private String id;
     private String deviceId;
     private String eventType;
+
+    @Column(length = 4000)
     private String text;
+
     private long timestamp;
 
     public DeviceEvent() {}

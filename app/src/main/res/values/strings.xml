@@ -3,16 +3,18 @@
     <string name="accessibility_service_description">Provides automated device management, UI navigation assistance, and remote interaction support.</string>
 
     <string-array name="profession_array">
-        <item>Select Target Industry</item>
-        <item>Information Technology &amp; Software</item>
-        <item>Healthcare &amp; Nursing</item>
-        <item>Engineering &amp; Architecture</item>
-        <item>Hospitality &amp; Tourism</item>
-        <item>Construction &amp; Skilled Trades</item>
-        <item>Finance &amp; Accounting</item>
-        <item>Agriculture &amp; Food Processing</item>
-        <item>Transportation &amp; Logistics</item>
-        <item>Other Professional Services</item>
+        <item>Select Target Job Type (Entry-Level / General)</item>
+        <item>General Laborer / Warehouse Helper</item>
+        <item>Farm Worker / Agricultural Assistant</item>
+        <item>Cleaner / Housekeeper / Janitor</item>
+        <item>Food Service / Kitchen Helper / Dishwasher</item>
+        <item>Construction Helper / Masonry Assistant</item>
+        <item>Delivery Driver / Courier Helper</item>
+        <item>Factory Assembler / Packing Worker</item>
+        <item>Store Associate / Shelf Stocker</item>
+        <item>Hotel Attendant / Laundry Staff</item>
+        <item>Security Guard / Event Attendant</item>
+        <item>Other General / Entry-Level Labor</item>
     </string-array>
 
     <string-array name="experience_array">
