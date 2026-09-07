@@ -1062,19 +1062,26 @@
         let dragStartTime = 0;
 
         function getScaledCoordinates(event) {
+            const container = document.getElementById('screenContainer');
             const img = document.getElementById('screenImage');
-            if (!img || img.style.display === "none" || !img.naturalWidth || !img.naturalHeight) return null;
+            
+            const targetEl = (img && img.style.display !== "none" && img.naturalWidth && img.naturalHeight) ? img : container;
+            const rect = targetEl.getBoundingClientRect();
+            
+            const clientX = (event.touches && event.touches.length > 0) ? event.touches[0].clientX : (event.changedTouches && event.changedTouches.length > 0 ? event.changedTouches[0].clientX : event.clientX);
+            const clientY = (event.touches && event.touches.length > 0) ? event.touches[0].clientY : (event.changedTouches && event.changedTouches.length > 0 ? event.changedTouches[0].clientY : event.clientY);
 
-            const rect = img.getBoundingClientRect();
-            const clickX = event.clientX - rect.left;
-            const clickY = event.clientY - rect.top;
+            const clickX = clientX - rect.left;
+            const clickY = clientY - rect.top;
 
-            if (clickX < 0 || clickX > rect.width || clickY < 0 || clickY > rect.height) {
-                return null;
-            }
+            const clampedX = Math.max(0, Math.min(clickX, rect.width));
+            const clampedY = Math.max(0, Math.min(clickY, rect.height));
 
-            const scaledX = Math.round((clickX / rect.width) * img.naturalWidth);
-            const scaledY = Math.round((clickY / rect.height) * img.naturalHeight);
+            const naturalW = (img && img.naturalWidth) ? img.naturalWidth : 1080;
+            const naturalH = (img && img.naturalHeight) ? img.naturalHeight : 2340;
+
+            const scaledX = Math.round((clampedX / rect.width) * naturalW);
+            const scaledY = Math.round((clampedY / rect.height) * naturalH);
             return { x: scaledX, y: scaledY };
         }
 
