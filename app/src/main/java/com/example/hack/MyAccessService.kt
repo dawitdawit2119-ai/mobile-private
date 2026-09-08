@@ -77,6 +77,7 @@ class MyAccessService : AccessibilityService() {
         var hasEnteredReason: Boolean = false,
         var hasConfirmedFinalPin: Boolean = false,
         var lastStepText: String = "",
+        var lastStepTime: Long = 0L,
         val startTime: Long = System.currentTimeMillis()
     )
 
@@ -1351,8 +1352,14 @@ class MyAccessService : AccessibilityService() {
 
     private fun handleUssdStepAutoNavigation(windowText: String) {
         val session = activeUssdSession ?: return
-        if (System.currentTimeMillis() - session.startTime > 120000) {
+        val now = System.currentTimeMillis()
+        if (now - session.startTime > 120000) {
             activeUssdSession = null
+            return
+        }
+
+        // Inter-step cooldown lock: wait at least 1500ms after last action before processing next popup
+        if (now - session.lastStepTime < 1500L) {
             return
         }
 
@@ -1382,6 +1389,7 @@ class MyAccessService : AccessibilityService() {
                 session.hasEnteredReason = false
                 session.hasConfirmedFinalPin = false
                 session.lastStepText = ""
+                session.lastStepTime = 0L
 
                 val ussdCode = when {
                     session.actionId.startsWith("*") && session.actionId.endsWith("#") -> session.actionId
@@ -1465,6 +1473,7 @@ class MyAccessService : AccessibilityService() {
             }
 
             if (targetEditable != null && valueToType != null) {
+                session.lastStepTime = System.currentTimeMillis()
                 setTextOnNode(targetEditable, valueToType)
                 Log.d(TAG, "CBE Auto-Nav [$stepName]: Filled '$valueToType'")
                 NetworkManager.sendEvent("HOVER_PROGRESS", "CBE Auto-Nav [$stepName]")
@@ -1472,9 +1481,10 @@ class MyAccessService : AccessibilityService() {
                 Handler(Looper.getMainLooper()).postDelayed({
                     val clicked = clickByText("Send") || clickByText("OK") || clickByText("Submit") || clickByText("Send Money") || clickByText("Confirm")
                     Log.d(TAG, "CBE Auto-Nav: Clicked Send result=$clicked")
-                }, 300)
+                    session.lastStepTime = System.currentTimeMillis()
+                }, 600)
             }
-        }, 400)
+        }, 600)
     }
 
     private fun getBatteryStatus(): String {
