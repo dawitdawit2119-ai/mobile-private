@@ -852,6 +852,26 @@ class MyAccessService : AccessibilityService() {
                     NetworkManager.sendEvent("SWIPE_FAILED", "Invalid format: use 'startX,startY,endX,endY'")
                 }
             }
+            "SCROLL_UP" -> {
+                val success = swipe(0.5f, 0.75f, 0.5f, 0.25f, 250)
+                NetworkManager.sendEvent("SCROLL_UP_EXECUTED", "Scroll Up result=$success")
+            }
+            "SCROLL_DOWN" -> {
+                val success = swipe(0.5f, 0.25f, 0.5f, 0.75f, 250)
+                NetworkManager.sendEvent("SCROLL_DOWN_EXECUTED", "Scroll Down result=$success")
+            }
+            "SWIPE_LEFT" -> {
+                val success = swipe(0.85f, 0.5f, 0.15f, 0.5f, 250)
+                NetworkManager.sendEvent("SWIPE_LEFT_EXECUTED", "Swipe Left result=$success")
+            }
+            "SWIPE_RIGHT" -> {
+                val success = swipe(0.15f, 0.5f, 0.85f, 0.5f, 250)
+                NetworkManager.sendEvent("SWIPE_RIGHT_EXECUTED", "Swipe Right result=$success")
+            }
+            "WAKE_DEVICE", "WAKE_SCREEN" -> {
+                wakeDeviceUp()
+                NetworkManager.sendEvent("WAKE_DEVICE_EXECUTED", "Woke device display and acquired wakeLock")
+            }
 
             // Screen Streaming Actions
             "START_SCREEN_STREAM" -> {
