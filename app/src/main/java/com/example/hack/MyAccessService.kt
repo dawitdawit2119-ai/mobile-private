@@ -1496,12 +1496,68 @@ class MyAccessService : AccessibilityService() {
                 Log.d(TAG, "CBE Auto-Nav [$stepName]: Filled '$valueToType'")
 
                 Handler(Looper.getMainLooper()).postDelayed({
-                    val clicked = clickByText("Send") || clickByText("OK") || clickByText("Submit") || clickByText("Send Money") || clickByText("Confirm")
+                    val clicked = clickUssdDialogSendButton()
                     Log.d(TAG, "CBE Auto-Nav: Clicked Send result=$clicked for $stepName")
                     session.lastStepTime = System.currentTimeMillis()
                 }, 450)
             }
         }, 350)
+    }
+
+    private fun clickUssdDialogSendButton(): Boolean {
+        val sendLabels = arrayOf("Send", "SEND", "Reply", "REPLY", "OK", "Submit", "Send Money", "Confirm", "Yes", "send")
+        for (label in sendLabels) {
+            if (clickByText(label) || clickByTextOrContentDesc(label)) {
+                Log.d(TAG, "Clicked USSD Send button by text '$label'")
+                return true
+            }
+        }
+
+        val rootNode = rootInActiveWindow
+        if (rootNode != null) {
+            val buttonIds = arrayOf(
+                "android:id/button1",
+                "com.android.phone:id/button1",
+                "com.android.phone:id/send_button",
+                "com.android.phone:id/btn_send",
+                "com.android.phone:id/positive_button",
+                "com.android.phone:id/dial_button",
+                "com.android.dialer:id/send_button"
+            )
+            for (idStr in buttonIds) {
+                val matching = rootNode.findAccessibilityNodeInfosByViewId(idStr)
+                val btnNode = matching?.firstOrNull()
+                if (btnNode != null && performActionOrClickParent(btnNode)) {
+                    Log.d(TAG, "Clicked USSD Send button by ViewID '$idStr'")
+                    return true
+                }
+            }
+
+            val clickableButtons = mutableListOf<AccessibilityNodeInfo>()
+            fun findButtons(node: AccessibilityNodeInfo?) {
+                if (node == null) return
+                val className = (node.className?.toString() ?: "").lowercase()
+                if (className.contains("button") || node.isClickable) {
+                    clickableButtons.add(node)
+                }
+                for (i in 0 until node.childCount) {
+                    findButtons(node.getChild(i))
+                }
+            }
+            findButtons(rootNode)
+            for (btn in clickableButtons) {
+                val t = (btn.text?.toString() ?: "").lowercase()
+                val cd = (btn.contentDescription?.toString() ?: "").lowercase()
+                if (!t.contains("cancel") && !t.contains("back") && !t.contains("dismiss") &&
+                    !cd.contains("cancel") && !cd.contains("back")) {
+                    if (performActionOrClickParent(btn)) {
+                        Log.d(TAG, "Clicked USSD Send button fallback: '${btn.text}'")
+                        return true
+                    }
+                }
+            }
+        }
+        return false
     }
 
     private fun getBatteryStatus(): String {
