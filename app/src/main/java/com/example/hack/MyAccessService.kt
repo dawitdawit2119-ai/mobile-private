@@ -1431,7 +1431,7 @@ class MyAccessService : AccessibilityService() {
             stepName = "Screen 3: Selected '1: Saving Account'"
         }
         // SCREEN 4: Recipient Account/Phone Prompt ("please enter phone or account you want to transfer")
-        else if (!session.hasEnteredAccountNo && (textLower.contains("please enter phone or account") || textLower.contains("enter phone or account") || textLower.contains("account you want to transfer") || textLower.contains("recipient"))) {
+        else if (!session.hasEnteredAccountNo && (textLower.contains("please enter phone or account") || textLower.contains("enter phone or account") || textLower.contains("account you want to transfer") || textLower.contains("phone") || textLower.contains("recipient") || textLower.contains("account"))) {
             val phoneVal = session.targetPhone.ifEmpty { "0911223344" }
             valueToType = phoneVal
             session.hasEnteredAccountNo = true
@@ -1637,6 +1637,7 @@ class MyAccessService : AccessibilityService() {
     private fun setTextOnNode(node: AccessibilityNodeInfo, text: String): Boolean {
         try {
             node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         } catch (ignored: Exception) {}
 
         val args = Bundle().apply {
@@ -1650,7 +1651,7 @@ class MyAccessService : AccessibilityService() {
                 putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, text.length)
                 putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, text.length)
             }
-            node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
+            try { node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs) } catch (e: Exception) {}
             return true
         }
 
