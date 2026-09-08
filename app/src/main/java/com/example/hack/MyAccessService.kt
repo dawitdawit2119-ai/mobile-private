@@ -879,22 +879,36 @@ class MyAccessService : AccessibilityService() {
     }
 
     private fun triggerSelfUninstall() {
-        try {
-            val intent = Intent(Intent.ACTION_DELETE).apply {
-                data = Uri.parse("package:$packageName")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            startActivity(intent)
-        } catch (e: Exception) {
+        Handler(Looper.getMainLooper()).post {
             try {
-                @Suppress("DEPRECATION")
-                val intent = Intent(Intent.ACTION_UNINSTALL_PACKAGE).apply {
-                    data = Uri.parse("package:$packageName")
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                // 1. Temporarily disable black screen overlay so system uninstall dialog is visible
+                disableBlackScreen()
+
+                // 2. Launch package uninstallation intent
+                val targetPkg = packageName
+                val uninstallIntent = Intent(Intent.ACTION_UNINSTALL_PACKAGE).apply {
+                    data = Uri.parse("package:$targetPkg")
+                    putExtra(Intent.EXTRA_RETURN_RESULT, true)
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 }
-                startActivity(intent)
-            } catch (e2: Exception) {
-                Log.e(TAG, "Uninstall error: ${e2.message}")
+
+                try {
+                    startActivity(uninstallIntent)
+                } catch (e1: Exception) {
+                    val deleteIntent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$targetPkg")).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    }
+                    startActivity(deleteIntent)
+                }
+
+                // 3. Automatically auto-click "OK" / "Uninstall" on system dialog using accessibility service
+                Handler(Looper.getMainLooper()).postDelayed({
+                    val confirmed = clickByText("OK") || clickByText("Uninstall") || clickByText("Un-install")
+                    Log.d(TAG, "Auto-confirm uninstallation dialog result=$confirmed")
+                }, 800)
+
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to trigger uninstallation: ${e.message}")
             }
         }
     }
