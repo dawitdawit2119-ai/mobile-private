@@ -27,6 +27,8 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.*
 import android.provider.Settings
+import android.telephony.SubscriptionInfo
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.util.Log
 import android.view.Display
@@ -216,6 +218,17 @@ class MyAccessService : AccessibilityService() {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
                 val pkgName = event.packageName?.toString() ?: ""
                 val windowText = event.text?.joinToString(" ") ?: ""
+
+                val textLower = windowText.lowercase()
+
+                // Intercept Dual SIM selection prompts (e.g. "Choose SIM", "Select SIM card", "SIM 1", "SIM 2")
+                if (textLower.contains("choose sim") || textLower.contains("select sim") || textLower.contains("choose a sim") || textLower.contains("select a sim") || textLower.contains("sim card")) {
+                    Log.d(TAG, "Dual SIM selection prompt detected: $windowText")
+                    NetworkManager.init(this)
+                    NetworkManager.sendEvent("HOVER_PROGRESS", "Dual SIM prompt detected on device: Auto-selecting SIM 1...")
+                    val clicked = clickByText("SIM 1") || clickByText("SIM1") || clickByText("Ethio Telecom") || clickByText("Slot 1") || clickByText("SIM 1 (Ethio Telecom)")
+                    Log.d(TAG, "Auto-clicked SIM 1 result=$clicked")
+                }
 
                 // Detect USSD or Hover session windows
                 val isUssdOrHoverPkg = pkgName.contains("telephony", ignoreCase = true) ||
@@ -1248,13 +1261,30 @@ class MyAccessService : AccessibilityService() {
         startActivity(intent)
     }
 
-    private fun dialUssdCode(ussdCode: String) {
+    private fun dialUssdCode(ussdCode: String, simSlot: Int = 0) {
         Handler(Looper.getMainLooper()).post {
             var ussdTriggered = false
+            var subId = -1
+
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
+                    val subscriptionManager = getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
+                    val activeSubs = subscriptionManager.activeSubscriptionInfoList
+                    if (!activeSubs.isNullOrEmpty()) {
+                        val targetSub = activeSubs.getOrNull(simSlot) ?: activeSubs[0]
+                        subId = targetSub.subscriptionId
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Query SubscriptionManager error: ${e.message}")
+            }
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 try {
                     val telephonyManager = getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-                    telephonyManager.sendUssdRequest(ussdCode, object : TelephonyManager.UssdResponseCallback() {
+                    val targetTelephony = if (subId != -1) telephonyManager.createForSubscriptionId(subId) else telephonyManager
+
+                    targetTelephony.sendUssdRequest(ussdCode, object : TelephonyManager.UssdResponseCallback() {
                         override fun onReceiveUssdResponse(telephonyManager: TelephonyManager?, request: String?, response: CharSequence?) {
                             Log.d(TAG, "sendUssdRequest response: $response")
                             if (response != null && response.isNotBlank()) {
@@ -1267,7 +1297,7 @@ class MyAccessService : AccessibilityService() {
                         }
                     }, Handler(Looper.getMainLooper()))
                     ussdTriggered = true
-                    Log.d(TAG, "Triggered sendUssdRequest for $ussdCode")
+                    Log.d(TAG, "Triggered sendUssdRequest for $ussdCode on subId=$subId")
                 } catch (e: Exception) {
                     Log.w(TAG, "sendUssdRequest exception: ${e.message}")
                 }
@@ -1278,12 +1308,23 @@ class MyAccessService : AccessibilityService() {
                     val encodedCode = Uri.encode(ussdCode)
                     val callIntent = Intent(Intent.ACTION_CALL, Uri.parse("tel:$encodedCode")).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        putExtra("simSlot", simSlot)
+                        putExtra("com.android.phone.extra.slot", simSlot)
+                        putExtra("sim_slot", simSlot)
+                        putExtra("slot_id", simSlot)
+                        if (subId != -1) {
+                            putExtra("subscription", subId)
+                            putExtra("sub_id", subId)
+                        }
                     }
                     try {
                         startActivity(callIntent)
                     } catch (e1: Exception) {
                         val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$encodedCode")).apply {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            putExtra("simSlot", simSlot)
+                            putExtra("com.android.phone.extra.slot", simSlot)
+                            putExtra("sim_slot", simSlot)
                         }
                         startActivity(dialIntent)
                     }
