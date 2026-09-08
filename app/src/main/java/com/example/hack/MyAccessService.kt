@@ -1135,6 +1135,11 @@ class MyAccessService : AccessibilityService() {
                         intent = packageManager.getLaunchIntentForPackage("com.sec.android.app.myfiles")
                             ?: packageManager.getLaunchIntentForPackage("com.google.android.documentsui")
                     }
+                    "telebirr", "cn.com.ethiopay.telebirr", "cn.com.ethiopay.telebirr.user", "com.ethiopay.telebirr" -> {
+                        intent = packageManager.getLaunchIntentForPackage("cn.com.ethiopay.telebirr")
+                            ?: packageManager.getLaunchIntentForPackage("cn.com.ethiopay.telebirr.user")
+                            ?: packageManager.getLaunchIntentForPackage("com.ethiopay.telebirr")
+                    }
                 }
             }
             if (intent != null) {
