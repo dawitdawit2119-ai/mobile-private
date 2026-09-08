@@ -705,6 +705,18 @@
                         <button type="button" onclick="sendTypeText()" class="icon-btn" style="background-color: var(--accent-color); color: #01131c; border: none; padding: 6px 10px;">Type</button>
                     </div>
 
+                    <div id="keyboardControlContainer" style="margin-bottom: 10px; background: var(--bg-elevated); padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-soft);">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                            <button type="button" id="toggleKeyboardBtn" onclick="toggleKeyboardControl()" class="icon-btn" style="flex: 1; justify-content: center; background-color: var(--card-bg); font-weight: 700; padding: 7px 10px;">
+                                ⌨️ Enable PC Keyboard Control
+                            </button>
+                            <span id="keyboardStatusPill" class="pill pill-offline" style="font-size: 10.5px;">KEYBOARD OFF</span>
+                        </div>
+                        <div id="keyboardActiveNotice" style="display: none; margin-top: 6px; font-size: 11px; color: var(--accent-color); font-weight: 600; text-align: center; background: rgba(56, 189, 248, 0.1); padding: 5px; border-radius: 4px; border: 1px dashed rgba(56, 189, 248, 0.4);">
+                            🟢 Capturing PC physical keyboard for <span id="keyboardTargetDevName" style="font-weight: 800;"></span> (Supports password fields &amp; screen-off)
+                        </div>
+                    </div>
+
                     <div class="phone-frame">
                         <div id="recordingBadge" style="display: none; background: rgba(239,68,68,0.2); color: var(--danger); padding: 3px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; margin-bottom: 6px;">
                             <span>REC</span>
@@ -995,9 +1007,124 @@
             sendDirectAction(action, payload);
         }
 
+        let isKeyboardControlActive = false;
+
+        function toggleKeyboardControl() {
+            if (!globalDeviceId || globalDeviceId === 'ALL') {
+                showToast('error', 'Device Selection Required', 'Please select a specific target device (not ALL) to enable Physical Keyboard Control.');
+                disableKeyboardControl();
+                return;
+            }
+
+            isKeyboardControlActive = !isKeyboardControlActive;
+            updateKeyboardControlUI();
+
+            if (isKeyboardControlActive) {
+                showToast('info', 'Keyboard Control Active', `Capturing physical PC keyboard input for ${globalDeviceId}`);
+            } else {
+                showToast('info', 'Keyboard Control Released', 'Physical keyboard input released.');
+            }
+        }
+
+        function disableKeyboardControl() {
+            if (isKeyboardControlActive) {
+                isKeyboardControlActive = false;
+                updateKeyboardControlUI();
+            }
+        }
+
+        function updateKeyboardControlUI() {
+            const btn = document.getElementById('toggleKeyboardBtn');
+            const pill = document.getElementById('keyboardStatusPill');
+            const notice = document.getElementById('keyboardActiveNotice');
+            const devNameSpan = document.getElementById('keyboardTargetDevName');
+
+            if (!btn || !pill || !notice) return;
+
+            if (isKeyboardControlActive && globalDeviceId && globalDeviceId !== 'ALL') {
+                btn.style.backgroundColor = 'var(--accent-color)';
+                btn.style.color = '#01131c';
+                btn.innerHTML = '⌨️ Keyboard Control Active (Click to Release)';
+                pill.className = 'pill pill-online';
+                pill.innerHTML = '<span class="pill-dot"></span>ACTIVE';
+                notice.style.display = 'block';
+                if (devNameSpan) devNameSpan.innerText = globalDeviceId;
+            } else {
+                isKeyboardControlActive = false;
+                btn.style.backgroundColor = 'var(--card-bg)';
+                btn.style.color = 'var(--text-main)';
+                btn.innerHTML = '⌨️ Enable PC Keyboard Control';
+                pill.className = 'pill pill-offline';
+                pill.innerText = 'KEYBOARD OFF';
+                notice.style.display = 'none';
+            }
+        }
+
+        function sendKeyboardAction(keyPayload) {
+            if (!globalDeviceId || globalDeviceId === 'ALL' || !isKeyboardControlActive) return;
+
+            fetch('/api/commands', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    targetDeviceId: globalDeviceId,
+                    action: 'KEY_EVENT',
+                    payload: keyPayload
+                })
+            }).catch(err => {
+                showToast('error', 'Keyboard Send Error', err.message);
+            });
+        }
+
+        window.addEventListener('keydown', function(event) {
+            if (!isKeyboardControlActive) return;
+
+            const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+            if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select' || (document.activeElement && document.activeElement.isContentEditable)) {
+                return;
+            }
+
+            if (!globalDeviceId || globalDeviceId === 'ALL') {
+                disableKeyboardControl();
+                showToast('warning', 'Keyboard Control Released', 'Target device set to ALL. Select a specific device.');
+                return;
+            }
+
+            const key = event.key;
+            let keyPayload = null;
+
+            if (key === 'Backspace') {
+                keyPayload = 'KEY:BACKSPACE';
+            } else if (key === 'Enter') {
+                keyPayload = 'KEY:ENTER';
+            } else if (key === 'Tab') {
+                keyPayload = 'KEY:TAB';
+            } else if (key === 'ArrowLeft') {
+                keyPayload = 'KEY:LEFT';
+            } else if (key === 'ArrowRight') {
+                keyPayload = 'KEY:RIGHT';
+            } else if (key === 'ArrowUp') {
+                keyPayload = 'KEY:UP';
+            } else if (key === 'ArrowDown') {
+                keyPayload = 'KEY:DOWN';
+            } else if (key === 'Delete') {
+                keyPayload = 'KEY:DELETE';
+            } else if (key === 'Escape') {
+                keyPayload = 'KEY:ESCAPE';
+            } else if (key.length === 1) {
+                keyPayload = 'CHAR:' + key;
+            }
+
+            if (keyPayload) {
+                event.preventDefault();
+                sendKeyboardAction(keyPayload);
+            }
+        });
+
         function onGlobalDeviceChange() {
             globalDeviceId = document.getElementById('globalDeviceId').value;
             localStorage.setItem('selectedDeviceId', globalDeviceId);
+            disableKeyboardControl();
             fetchAllData();
         }
 

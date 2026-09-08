@@ -33,7 +33,11 @@ public class CommandController {
             command.setTimestamp(System.currentTimeMillis());
         }
         DeviceCommand saved = commandRepository.save(command);
-        System.out.println("[SERVER DB] Saved Command for device=" + saved.getTargetDeviceId() + " action=" + saved.getAction());
+        String logPayload = saved.getPayload();
+        if ("KEY_EVENT".equalsIgnoreCase(saved.getAction()) || "KEYBOARD_INPUT".equalsIgnoreCase(saved.getAction())) {
+            logPayload = "[PROTECTED KEYBOARD INPUT]";
+        }
+        System.out.println("[SERVER DB] Saved Command for device=" + saved.getTargetDeviceId() + " action=" + saved.getAction() + " payload=" + logPayload);
         return ResponseEntity.ok(saved);
     }
 
