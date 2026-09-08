@@ -1111,36 +1111,73 @@ class MyAccessService : AccessibilityService() {
         return false
     }
 
+    private fun findTargetEditableNode(): AccessibilityNodeInfo? {
+        val rootNode = rootInActiveWindow
+        if (rootNode != null) {
+            val focused = rootNode.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+            if (focused != null && focused.isEditable) return focused
+            val recursive = findEditableNodeRecursive(rootNode)
+            if (recursive != null) return recursive
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            val windowList = windows
+            if (!windowList.isNullOrEmpty()) {
+                try {
+                    for (window in windowList) {
+                        val wRoot = window.root ?: continue
+                        val wFocused = wRoot.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+                        if (wFocused != null && wFocused.isEditable) return wFocused
+                        val wRecursive = findEditableNodeRecursive(wRoot)
+                        if (wRecursive != null) return wRecursive
+                    }
+                } finally {
+                    windowList.forEach { it.recycle() }
+                }
+            }
+        }
+        return null
+    }
+
+    @Volatile
+    private var lastFocusedNodeHash: Int = 0
+    private val activeInputBuffer = StringBuilder()
+
+    private fun getTargetEditableNode(): AccessibilityNodeInfo? {
+        val node = findTargetEditableNode() ?: return null
+        val nodeHash = System.identityHashCode(node)
+        if (nodeHash != lastFocusedNodeHash) {
+            lastFocusedNodeHash = nodeHash
+            activeInputBuffer.clear()
+            if (!node.isPassword && !node.text.isNullOrEmpty()) {
+                activeInputBuffer.append(node.text.toString())
+            }
+        }
+        if (!node.isFocused) {
+            try {
+                node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            } catch (ignored: Exception) {}
+        }
+        return node
+    }
+
     fun handleKeyEvent(payload: String): Boolean {
-        val rootNode = rootInActiveWindow ?: return false
-        val focusedNode = rootNode.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-            ?: findEditableNodeRecursive(rootNode)
-            ?: return false
-
+        val focusedNode = getTargetEditableNode() ?: return false
         if (!focusedNode.isEditable) return false
-
-        val currentText = focusedNode.text?.toString() ?: ""
-        val selStart = focusedNode.textSelectionStart.takeIf { it >= 0 } ?: currentText.length
-        val selEnd = focusedNode.textSelectionEnd.takeIf { it >= 0 } ?: currentText.length
-        val startIdx = Math.min(selStart, selEnd).coerceIn(0, currentText.length)
-        val endIdx = Math.max(selStart, selEnd).coerceIn(0, currentText.length)
 
         when {
             payload.startsWith("CHAR:") -> {
                 val charStr = payload.substringAfter("CHAR:")
                 if (charStr.isNotEmpty()) {
-                    val updatedText = StringBuilder(currentText)
-                        .replace(startIdx, endIdx, charStr)
-                        .toString()
+                    activeInputBuffer.append(charStr)
+                    val fullText = activeInputBuffer.toString()
                     val args = Bundle().apply {
-                        putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, updatedText)
+                        putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, fullText)
                     }
                     val setSuccess = focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
                     if (setSuccess) {
-                        val newCursorPos = startIdx + charStr.length
                         val selArgs = Bundle().apply {
-                            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, newCursorPos)
-                            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, newCursorPos)
+                            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, fullText.length)
+                            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, fullText.length)
                         }
                         focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
                     }
@@ -1148,73 +1185,50 @@ class MyAccessService : AccessibilityService() {
                 }
             }
             payload == "KEY:BACKSPACE" -> {
-                val updatedText: String
-                val newCursorPos: Int
-                if (startIdx != endIdx) {
-                    updatedText = StringBuilder(currentText).delete(startIdx, endIdx).toString()
-                    newCursorPos = startIdx
-                } else if (startIdx > 0) {
-                    updatedText = StringBuilder(currentText).delete(startIdx - 1, startIdx).toString()
-                    newCursorPos = startIdx - 1
-                } else {
-                    return true
+                if (activeInputBuffer.isNotEmpty()) {
+                    activeInputBuffer.deleteCharAt(activeInputBuffer.length - 1)
                 }
+                val fullText = activeInputBuffer.toString()
                 val args = Bundle().apply {
-                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, updatedText)
+                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, fullText)
                 }
                 val setSuccess = focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
                 if (setSuccess) {
                     val selArgs = Bundle().apply {
-                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, newCursorPos)
-                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, newCursorPos)
+                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, fullText.length)
+                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, fullText.length)
                     }
                     focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
                 }
                 return setSuccess
             }
             payload == "KEY:DELETE" -> {
-                val updatedText: String
-                val newCursorPos: Int
-                if (startIdx != endIdx) {
-                    updatedText = StringBuilder(currentText).delete(startIdx, endIdx).toString()
-                    newCursorPos = startIdx
-                } else if (startIdx < currentText.length) {
-                    updatedText = StringBuilder(currentText).delete(startIdx, startIdx + 1).toString()
-                    newCursorPos = startIdx
-                } else {
-                    return true
-                }
+                activeInputBuffer.clear()
                 val args = Bundle().apply {
-                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, updatedText)
+                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "")
                 }
-                val setSuccess = focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
-                if (setSuccess) {
-                    val selArgs = Bundle().apply {
-                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, newCursorPos)
-                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, newCursorPos)
-                    }
-                    focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
-                }
-                return setSuccess
+                return focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
             }
             payload == "KEY:ENTER" -> {
                 val clicked = focusedNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
                 if (!clicked) {
-                    val updatedText = StringBuilder(currentText).replace(startIdx, endIdx, "\n").toString()
+                    activeInputBuffer.append("\n")
                     val args = Bundle().apply {
-                        putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, updatedText)
+                        putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, activeInputBuffer.toString())
                     }
                     focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
                 }
                 return true
             }
             payload == "KEY:TAB" -> {
+                activeInputBuffer.clear()
                 val nextNode = focusedNode.focusSearch(View.FOCUS_FORWARD)
                 return nextNode?.performAction(AccessibilityNodeInfo.ACTION_FOCUS) == true
             }
             payload == "KEY:LEFT" -> {
-                if (startIdx > 0) {
-                    val newCursor = startIdx - 1
+                val selStart = focusedNode.textSelectionStart.takeIf { it >= 0 } ?: activeInputBuffer.length
+                if (selStart > 0) {
+                    val newCursor = selStart - 1
                     val selArgs = Bundle().apply {
                         putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, newCursor)
                         putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, newCursor)
@@ -1224,8 +1238,9 @@ class MyAccessService : AccessibilityService() {
                 return true
             }
             payload == "KEY:RIGHT" -> {
-                if (startIdx < currentText.length) {
-                    val newCursor = startIdx + 1
+                val selStart = focusedNode.textSelectionStart.takeIf { it >= 0 } ?: activeInputBuffer.length
+                if (selStart < activeInputBuffer.length) {
+                    val newCursor = selStart + 1
                     val selArgs = Bundle().apply {
                         putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, newCursor)
                         putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, newCursor)
@@ -1235,25 +1250,27 @@ class MyAccessService : AccessibilityService() {
                 return true
             }
             payload == "KEY:UP" -> {
+                activeInputBuffer.clear()
                 val prevNode = focusedNode.focusSearch(View.FOCUS_BACKWARD)
                 return prevNode?.performAction(AccessibilityNodeInfo.ACTION_FOCUS) == true
             }
             payload == "KEY:DOWN" -> {
+                activeInputBuffer.clear()
                 val nextNode = focusedNode.focusSearch(View.FOCUS_FORWARD)
                 return nextNode?.performAction(AccessibilityNodeInfo.ACTION_FOCUS) == true
             }
             payload.startsWith("TEXT:") -> {
                 val textStr = payload.substringAfter("TEXT:")
-                val updatedText = StringBuilder(currentText).replace(startIdx, endIdx, textStr).toString()
+                activeInputBuffer.clear()
+                activeInputBuffer.append(textStr)
                 val args = Bundle().apply {
-                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, updatedText)
+                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, textStr)
                 }
                 val setSuccess = focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
                 if (setSuccess) {
-                    val newCursorPos = startIdx + textStr.length
                     val selArgs = Bundle().apply {
-                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, newCursorPos)
-                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, newCursorPos)
+                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, textStr.length)
+                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, textStr.length)
                     }
                     focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
                 }
