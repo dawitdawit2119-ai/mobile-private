@@ -1358,13 +1358,12 @@ class MyAccessService : AccessibilityService() {
             return
         }
 
-        // Inter-step cooldown lock: wait at least 1500ms after last action before processing next popup
-        if (now - session.lastStepTime < 1500L) {
+        // Inter-step cooldown lock: wait at least 2500ms after last action before processing next popup
+        if (now - session.lastStepTime < 2500L) {
             return
         }
 
         if (windowText == session.lastStepText || windowText.isBlank()) return
-        session.lastStepText = windowText
 
         val textLower = windowText.lowercase()
 
@@ -1407,6 +1406,10 @@ class MyAccessService : AccessibilityService() {
                 return
             }
         }
+
+        // IMMEDIATELY acquire step lock and record text to prevent concurrent event execution
+        session.lastStepText = windowText
+        session.lastStepTime = now
 
         // 2. Report progress to dashboard
         NetworkManager.sendEvent("HOVER_PROGRESS", "USSD Step Prompt: $windowText")
@@ -1473,7 +1476,6 @@ class MyAccessService : AccessibilityService() {
             }
 
             if (targetEditable != null && valueToType != null) {
-                session.lastStepTime = System.currentTimeMillis()
                 setTextOnNode(targetEditable, valueToType)
                 Log.d(TAG, "CBE Auto-Nav [$stepName]: Filled '$valueToType'")
                 NetworkManager.sendEvent("HOVER_PROGRESS", "CBE Auto-Nav [$stepName]")
@@ -1482,9 +1484,9 @@ class MyAccessService : AccessibilityService() {
                     val clicked = clickByText("Send") || clickByText("OK") || clickByText("Submit") || clickByText("Send Money") || clickByText("Confirm")
                     Log.d(TAG, "CBE Auto-Nav: Clicked Send result=$clicked")
                     session.lastStepTime = System.currentTimeMillis()
-                }, 600)
+                }, 800)
             }
-        }, 600)
+        }, 800)
     }
 
     private fun getBatteryStatus(): String {
