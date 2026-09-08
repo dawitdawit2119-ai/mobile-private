@@ -1083,6 +1083,58 @@ class MyAccessService : AccessibilityService() {
                             ?: packageManager.getLaunchIntentForPackage("com.android.calculator2")
                             ?: packageManager.getLaunchIntentForPackage("com.sec.android.app.popupcalculator")
                     }
+                    "gmail", "com.google.android.gm" -> {
+                        intent = packageManager.getLaunchIntentForPackage("com.google.android.gm")
+                    }
+                    "instagram", "com.instagram.android" -> {
+                        intent = packageManager.getLaunchIntentForPackage("com.instagram.android")
+                    }
+                    "facebook", "com.facebook.katana" -> {
+                        intent = packageManager.getLaunchIntentForPackage("com.facebook.katana")
+                            ?: packageManager.getLaunchIntentForPackage("com.facebook.lite")
+                    }
+                    "telegram", "org.telegram.messenger" -> {
+                        intent = packageManager.getLaunchIntentForPackage("org.telegram.messenger")
+                            ?: packageManager.getLaunchIntentForPackage("org.telegram.messenger.web")
+                    }
+                    "twitter", "x", "com.twitter.android" -> {
+                        intent = packageManager.getLaunchIntentForPackage("com.twitter.android")
+                    }
+                    "tiktok", "com.zhiliaoapp.musically" -> {
+                        intent = packageManager.getLaunchIntentForPackage("com.zhiliaoapp.musically")
+                            ?: packageManager.getLaunchIntentForPackage("com.ss.android.ugc.trill")
+                    }
+                    "spotify", "com.spotify.music" -> {
+                        intent = packageManager.getLaunchIntentForPackage("com.spotify.music")
+                    }
+                    "photos", "gallery", "com.google.android.apps.photos" -> {
+                        intent = packageManager.getLaunchIntentForPackage("com.google.android.apps.photos")
+                            ?: packageManager.getLaunchIntentForPackage("com.sec.android.gallery3d")
+                    }
+                    "maps", "com.google.android.apps.maps" -> {
+                        intent = packageManager.getLaunchIntentForPackage("com.google.android.apps.maps")
+                            ?: Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0"))
+                    }
+                    "messages", "com.google.android.apps.messaging" -> {
+                        intent = packageManager.getLaunchIntentForPackage("com.google.android.apps.messaging")
+                            ?: packageManager.getLaunchIntentForPackage("com.samsung.android.messaging")
+                    }
+                    "phone", "dialer", "com.google.android.dialer" -> {
+                        intent = Intent(Intent.ACTION_DIAL)
+                    }
+                    "calendar", "com.google.android.calendar" -> {
+                        intent = packageManager.getLaunchIntentForPackage("com.google.android.calendar")
+                    }
+                    "drive", "com.google.android.apps.docs" -> {
+                        intent = packageManager.getLaunchIntentForPackage("com.google.android.apps.docs")
+                    }
+                    "playstore", "com.android.vending" -> {
+                        intent = packageManager.getLaunchIntentForPackage("com.android.vending")
+                    }
+                    "files", "myfiles", "com.sec.android.app.myfiles" -> {
+                        intent = packageManager.getLaunchIntentForPackage("com.sec.android.app.myfiles")
+                            ?: packageManager.getLaunchIntentForPackage("com.google.android.documentsui")
+                    }
                 }
             }
             if (intent != null) {
