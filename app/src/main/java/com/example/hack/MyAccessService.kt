@@ -1918,44 +1918,74 @@ class MyAccessService : AccessibilityService() {
     private fun findCallButtonNode(rootNode: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
         if (rootNode == null) return null
 
-        val callButtonIds = arrayOf(
-            "call_button", "dialpad_floating_action_button", "floating_action_button",
-            "incall_first_button", "sim1", "sim2", "btn_call", "make_call", "call_icon",
-            "dialbutton", "one_hand_call_button", "icon_call", "sub_call_button", "call_sim"
-        )
+        val candidates = mutableListOf<AccessibilityNodeInfo>()
+        collectCallButtonCandidates(rootNode, candidates)
 
-        for (idStr in callButtonIds) {
-            val matching = rootNode.findAccessibilityNodeInfosByViewId("com.google.android.dialer:id/$idStr")
-                .ifEmpty { rootNode.findAccessibilityNodeInfosByViewId("com.samsung.android.dialer:id/$idStr") }
-                .ifEmpty { rootNode.findAccessibilityNodeInfosByViewId("com.android.dialer:id/$idStr") }
-                .ifEmpty { rootNode.findAccessibilityNodeInfosByViewId("com.android.phone:id/$idStr") }
-            val found = matching?.firstOrNull()
-            if (found != null) return found
+        if (candidates.isEmpty()) return null
+
+        // Filter candidates to exclude "Add contact", "Create contact", "Add to contacts", etc.
+        val validCandidates = candidates.filter { node ->
+            val desc = (node.contentDescription?.toString() ?: "").lowercase()
+            val text = (node.text?.toString() ?: "").lowercase()
+            val viewId = (node.viewIdResourceName ?: "").lowercase()
+
+            val isAddContact = desc.contains("contact") || text.contains("contact") || viewId.contains("contact") ||
+                    desc.contains("add") || text.contains("add") || desc.contains("create") || text.contains("create") ||
+                    desc.contains("new") || text.contains("new") || desc.contains("edit") || text.contains("edit") ||
+                    desc.contains("search") || text.contains("search") || viewId.contains("search")
+
+            !isAddContact
         }
 
-        return findCallButtonNodeRecursive(rootNode)
+        val pool = if (validCandidates.isNotEmpty()) validCandidates else candidates
+
+        // Return candidate lowest on the screen (highest Y coordinate, where dial/call FAB is located)
+        return pool.maxByOrNull { getScreenCenterY(it) }
     }
 
-    private fun findCallButtonNodeRecursive(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
-        if (node == null) return null
+    private fun collectCallButtonCandidates(node: AccessibilityNodeInfo?, outList: MutableList<AccessibilityNodeInfo>) {
+        if (node == null) return
 
         val desc = (node.contentDescription?.toString() ?: "").lowercase()
         val text = (node.text?.toString() ?: "").lowercase()
         val viewId = (node.viewIdResourceName ?: "").lowercase()
 
-        val isCallTarget = desc.contains("call") || desc.contains("dial") || desc.contains("place call") || desc.contains("make call") ||
-                text.contains("call") || text.contains("dial") ||
-                viewId.contains("call") || viewId.contains("dial")
+        val callButtonIds = arrayOf(
+            "dialpad_floating_action_button", "call_button", "floating_action_button",
+            "incall_first_button", "sim1", "sim2", "btn_call", "make_call", "call_icon",
+            "dialbutton", "one_hand_call_button", "icon_call", "sub_call_button", "call_sim"
+        )
 
-        if (isCallTarget && (node.isClickable || node.isCheckable || node.parent?.isClickable == true)) {
-            return node
+        var isCandidate = false
+        for (idStr in callButtonIds) {
+            if (viewId.contains(idStr)) {
+                isCandidate = true
+                break
+            }
+        }
+
+        if (!isCandidate) {
+            val isCallTextOrDesc = desc == "call" || desc == "dial" || desc.contains("place call") || desc.contains("make call") ||
+                    text == "call" || text == "dial" || desc.startsWith("call ") || desc.startsWith("dial ")
+
+            if (isCallTextOrDesc && (node.isClickable || node.isCheckable || node.parent?.isClickable == true)) {
+                isCandidate = true
+            }
+        }
+
+        if (isCandidate) {
+            outList.add(node)
         }
 
         for (i in 0 until node.childCount) {
-            val res = findCallButtonNodeRecursive(node.getChild(i))
-            if (res != null) return res
+            collectCallButtonCandidates(node.getChild(i), outList)
         }
-        return null
+    }
+
+    private fun getScreenCenterY(node: AccessibilityNodeInfo): Int {
+        val bounds = Rect()
+        node.getBoundsInScreen(bounds)
+        return bounds.centerY()
     }
 
     private fun findCallButtonNodeFromWindows(): AccessibilityNodeInfo? {
