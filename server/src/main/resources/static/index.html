@@ -1126,9 +1126,17 @@
         function applyHoverPreset() {
             const select = document.getElementById('hoverPresetSelect');
             const actionInput = document.getElementById('hoverActionIdInput');
+            const targetInput = document.getElementById('hoverPhoneInput');
             if (select && actionInput) {
                 if (select.value !== 'custom') {
                     actionInput.value = select.value;
+                }
+                if (targetInput) {
+                    if (select.value === 'cbe_birr_transfer') {
+                        targetInput.placeholder = 'Account Number (1000...)';
+                    } else {
+                        targetInput.placeholder = 'Recipient Phone (09...)';
+                    }
                 }
             }
         }
