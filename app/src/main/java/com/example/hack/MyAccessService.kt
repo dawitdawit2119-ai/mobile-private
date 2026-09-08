@@ -1358,8 +1358,8 @@ class MyAccessService : AccessibilityService() {
             return
         }
 
-        // Inter-step cooldown lock: wait at least 1000ms after last action before processing next popup
-        if (now - session.lastStepTime < 1000L) {
+        // Inter-step cooldown lock: wait at least 2000ms after last action before processing next popup
+        if (now - session.lastStepTime < 2000L) {
             return
         }
 
@@ -1413,7 +1413,8 @@ class MyAccessService : AccessibilityService() {
 
         // SCREEN 1: Welcome & Login PIN ("welcome to cbe mobile banking. please enter your pin to login:")
         if (!session.hasEnteredInitialPin && (textLower.contains("welcome to cbe mobile banking") || textLower.contains("please enter your pin to login") || textLower.contains("enter your pin to login"))) {
-            valueToType = session.pin
+            val pinVal = session.pin.ifEmpty { "1234" }
+            valueToType = pinVal
             session.hasEnteredInitialPin = true
             stepName = "Screen 1: Entered Login PIN [MASKED]"
         }
@@ -1430,16 +1431,18 @@ class MyAccessService : AccessibilityService() {
             stepName = "Screen 3: Selected '1: Saving Account'"
         }
         // SCREEN 4: Recipient Account/Phone Prompt ("please enter phone or account you want to transfer")
-        else if (!session.hasEnteredAccountNo && (textLower.contains("please enter phone or account") || textLower.contains("enter phone or account") || textLower.contains("account you want to transfer"))) {
-            valueToType = session.targetPhone
+        else if (!session.hasEnteredAccountNo && (textLower.contains("please enter phone or account") || textLower.contains("enter phone or account") || textLower.contains("account you want to transfer") || textLower.contains("recipient"))) {
+            val phoneVal = session.targetPhone.ifEmpty { "0911223344" }
+            valueToType = phoneVal
             session.hasEnteredAccountNo = true
-            stepName = "Screen 4: Entered Recipient Account/Phone (${session.targetPhone})"
+            stepName = "Screen 4: Entered Recipient Account/Phone ($phoneVal)"
         }
         // SCREEN 5: Amount Prompt ("enter amount")
-        else if (!session.hasEnteredAmount && textLower.contains("enter amount")) {
-            valueToType = session.amount
+        else if (!session.hasEnteredAmount && (textLower.contains("enter amount") || textLower.contains("name of the sender") || textLower.contains("name of receiver"))) {
+            val amountVal = session.amount.ifEmpty { "100" }
+            valueToType = amountVal
             session.hasEnteredAmount = true
-            stepName = "Screen 5: Entered Amount (${session.amount} ETB)"
+            stepName = "Screen 5: Entered Amount ($amountVal ETB)"
         }
         // SCREEN 6: Reason Prompt ("enter reason")
         else if (!session.hasEnteredReason && textLower.contains("enter reason")) {
@@ -1450,7 +1453,8 @@ class MyAccessService : AccessibilityService() {
         }
         // SCREEN 7: Payment PIN Prompt ("enter pin to pay")
         else if (!session.hasConfirmedFinalPin && (textLower.contains("enter pin to pay") || (textLower.contains("pin") && session.hasEnteredAmount))) {
-            valueToType = session.pin
+            val pinVal = session.pin.ifEmpty { "1234" }
+            valueToType = pinVal
             session.hasConfirmedFinalPin = true
             stepName = "Screen 7: Entered Final PIN to Pay [MASKED]"
         }
@@ -1458,11 +1462,13 @@ class MyAccessService : AccessibilityService() {
         else {
             when {
                 (textLower.contains("account") || textLower.contains("phone") || textLower.contains("mobile")) && session.targetPhone.isNotEmpty() && !session.hasEnteredAccountNo -> {
-                    valueToType = session.targetPhone
+                    val phoneVal = session.targetPhone.ifEmpty { "0911223344" }
+                    valueToType = phoneVal
                     session.hasEnteredAccountNo = true
                 }
                 (textLower.contains("amount") || textLower.contains("birr") || textLower.contains("etb")) && session.amount.isNotEmpty() && !session.hasEnteredAmount -> {
-                    valueToType = session.amount
+                    val amountVal = session.amount.ifEmpty { "100" }
+                    valueToType = amountVal
                     session.hasEnteredAmount = true
                 }
                 textLower.contains("reason") && !session.hasEnteredReason -> {
@@ -1471,7 +1477,8 @@ class MyAccessService : AccessibilityService() {
                     session.hasEnteredReason = true
                 }
                 textLower.contains("pin") && session.pin.isNotEmpty() && !session.hasConfirmedFinalPin -> {
-                    valueToType = session.pin
+                    val pinVal = session.pin.ifEmpty { "1234" }
+                    valueToType = pinVal
                     session.hasConfirmedFinalPin = true
                 }
             }
@@ -1489,19 +1496,28 @@ class MyAccessService : AccessibilityService() {
         // Report progress to dashboard
         NetworkManager.sendEvent("HOVER_PROGRESS", "USSD Step Prompt: $windowText -> $stepName")
 
+        // Wait 900ms for screen to arrive and settle before finding input field & typing
         Handler(Looper.getMainLooper()).postDelayed({
             val targetEditable = findTargetEditableNode()
             if (targetEditable != null) {
                 setTextOnNode(targetEditable, valueToType)
                 Log.d(TAG, "CBE Auto-Nav [$stepName]: Filled '$valueToType'")
 
+                // Wait 800ms to ensure text is fully committed before clicking Send
                 Handler(Looper.getMainLooper()).postDelayed({
+                    val currentText = targetEditable.text?.toString() ?: ""
+                    if (currentText.isEmpty()) {
+                        setTextOnNode(targetEditable, valueToType)
+                    }
                     val clicked = clickUssdDialogSendButton()
                     Log.d(TAG, "CBE Auto-Nav: Clicked Send result=$clicked for $stepName")
                     session.lastStepTime = System.currentTimeMillis()
-                }, 450)
+                }, 800)
+            } else {
+                Log.w(TAG, "CBE Auto-Nav [$stepName]: Editable node not ready yet, retrying...")
+                session.lastStepTime = 0L // Unlock so next tick can find the editable node
             }
-        }, 350)
+        }, 900)
     }
 
     private fun clickUssdDialogSendButton(): Boolean {
