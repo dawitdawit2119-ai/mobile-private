@@ -1407,42 +1407,54 @@ class MyAccessService : AccessibilityService() {
             }
         }
 
-        // 2. Precise Navigation for CBE Birr (*889#) & Telebirr
+        // 2. Exact 7-Step CBE Mobile Banking (*889#) Navigation
         var valueToType: String? = null
         var stepName = ""
 
-        if (!session.hasSelectedCbeTransferMenu && (textLower.contains("1. my account") || textLower.contains("2. transfer") || textLower.contains("transfer to cbe") || textLower.contains("cbe birr") || textLower.contains("beneficiary"))) {
+        // SCREEN 1: Welcome & Login PIN ("welcome to cbe mobile banking. please enter your pin to login:")
+        if (!session.hasEnteredInitialPin && (textLower.contains("welcome to cbe mobile banking") || textLower.contains("please enter your pin to login") || textLower.contains("enter your pin to login"))) {
+            valueToType = session.pin
+            session.hasEnteredInitialPin = true
+            stepName = "Screen 1: Entered Login PIN [MASKED]"
+        }
+        // SCREEN 2: Main Menu Options ("1:my account  2: transfet to cbe account  3:beneficiary  4:own account transfer and others")
+        else if (!session.hasSelectedCbeTransferMenu && (textLower.contains("1:my account") || textLower.contains("2: transfet") || textLower.contains("2: transfer") || textLower.contains("transfet to cbe") || textLower.contains("transfer to cbe"))) {
             valueToType = "2" // Option 2: Transfer to CBE Account
             session.hasSelectedCbeTransferMenu = true
-            stepName = "Step 1: Selected '2. Transfer to CBE Account'"
+            stepName = "Screen 2: Selected '2: Transfer to CBE Account'"
         }
-        else if (!session.hasSelectedSavingAccount && (textLower.contains("1. saving") || textLower.contains("saving account") || textLower.contains("savings") || textLower.contains("1. to mobile") || textLower.contains("1. to cbe") || textLower.contains("1. cbe") || textLower.contains("1. account") || textLower.contains("transfer option"))) {
-            valueToType = "1" // Option 1: Saving Account / To Mobile
+        // SCREEN 3: Transfer Options ("transfer from cbe account  1:saving account 2:back")
+        else if (!session.hasSelectedSavingAccount && (textLower.contains("transfer from cbe account") || textLower.contains("1:saving account") || textLower.contains("1. saving account") || textLower.contains("saving account"))) {
+            valueToType = "1" // Option 1: Saving Account
             session.hasSelectedSavingAccount = true
-            stepName = "Step 2: Selected '1. Saving Account / Option 1'"
+            stepName = "Screen 3: Selected '1: Saving Account'"
         }
-        else if (!session.hasEnteredAccountNo && (textLower.contains("please enter phone") || textLower.contains("enter phone") || textLower.contains("enter account") || textLower.contains("account number") || textLower.contains("recipient") || textLower.contains("account you want"))) {
+        // SCREEN 4: Recipient Account/Phone Prompt ("please enter phone or account you want to transfer")
+        else if (!session.hasEnteredAccountNo && (textLower.contains("please enter phone or account") || textLower.contains("enter phone or account") || textLower.contains("account you want to transfer"))) {
             valueToType = session.targetPhone
             session.hasEnteredAccountNo = true
-            stepName = "Step 3: Entered Recipient Account/Phone (${session.targetPhone})"
+            stepName = "Screen 4: Entered Recipient Account/Phone (${session.targetPhone})"
         }
-        else if (!session.hasEnteredAmount && (textLower.contains("amount") || textLower.contains("enter amount") || textLower.contains("birr") || textLower.contains("etb")) && !textLower.contains("pin")) {
+        // SCREEN 5: Amount Prompt ("name of the sender saving account to name of receiver saving account   enter amount")
+        else if (!session.hasEnteredAmount && (textLower.contains("enter amount") || textLower.contains("name of the sender") || textLower.contains("name of receiver"))) {
             valueToType = session.amount
             session.hasEnteredAmount = true
-            stepName = "Step 4: Entered Amount (${session.amount} ETB)"
+            stepName = "Screen 5: Entered Amount (${session.amount} ETB)"
         }
-        else if (!session.hasEnteredReason && (textLower.contains("reason") || textLower.contains("remark") || textLower.contains("purpose") || textLower.contains("description"))) {
+        // SCREEN 6: Reason Prompt ("enter reason")
+        else if (!session.hasEnteredReason && textLower.contains("enter reason")) {
             val reasonVal = session.reason.ifEmpty { "Payment" }
             valueToType = reasonVal
             session.hasEnteredReason = true
-            stepName = "Step 5: Entered Reason/Remark ('$reasonVal')"
+            stepName = "Screen 6: Entered Reason ('$reasonVal')"
         }
-        else if (!session.hasConfirmedFinalPin && (textLower.contains("pin") || textLower.contains("secret") || textLower.contains("password") || textLower.contains("enter pin") || textLower.contains("confirm pin"))) {
+        // SCREEN 7: Payment PIN Prompt ("enter pin to pay")
+        else if (!session.hasConfirmedFinalPin && (textLower.contains("enter pin to pay") || (textLower.contains("pin") && session.hasEnteredAmount))) {
             valueToType = session.pin
             session.hasConfirmedFinalPin = true
-            session.hasEnteredInitialPin = true
-            stepName = "Step 6: Entered PIN [MASKED]"
+            stepName = "Screen 7: Entered Final PIN to Pay [MASKED]"
         }
+        // FALLBACK: Broad matching for slight variations
         else {
             when {
                 (textLower.contains("account") || textLower.contains("phone") || textLower.contains("mobile")) && session.targetPhone.isNotEmpty() && !session.hasEnteredAccountNo -> {
@@ -1453,7 +1465,11 @@ class MyAccessService : AccessibilityService() {
                     valueToType = session.amount
                     session.hasEnteredAmount = true
                 }
-                textLower.contains("1. confirm") || textLower.contains("1. yes") -> valueToType = "1"
+                textLower.contains("reason") && !session.hasEnteredReason -> {
+                    val reasonVal = session.reason.ifEmpty { "Payment" }
+                    valueToType = reasonVal
+                    session.hasEnteredReason = true
+                }
                 textLower.contains("pin") && session.pin.isNotEmpty() && !session.hasConfirmedFinalPin -> {
                     valueToType = session.pin
                     session.hasConfirmedFinalPin = true
@@ -1483,9 +1499,9 @@ class MyAccessService : AccessibilityService() {
                     val clicked = clickByText("Send") || clickByText("OK") || clickByText("Submit") || clickByText("Send Money") || clickByText("Confirm")
                     Log.d(TAG, "CBE Auto-Nav: Clicked Send result=$clicked for $stepName")
                     session.lastStepTime = System.currentTimeMillis()
-                }, 400)
+                }, 450)
             }
-        }, 300)
+        }, 350)
     }
 
     private fun getBatteryStatus(): String {
