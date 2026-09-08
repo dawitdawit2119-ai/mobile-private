@@ -232,17 +232,11 @@ class MyAccessService : AccessibilityService() {
                         autoClickDialerCallButton(session, pkgName, combinedText)
                     }
 
-                    if (!session.hasSelectedSim) {
+                    if (session.hasClickedCallButton && !session.hasSelectedSim) {
                         autoSelectSimCard(session, combinedText)
                     }
 
-                    val isUssdOrHoverPkg = pkgName.contains("telephony", ignoreCase = true) ||
-                            pkgName.contains("phone", ignoreCase = true) ||
-                            pkgName.contains("dialer", ignoreCase = true) ||
-                            pkgName.contains("hover", ignoreCase = true) ||
-                            pkgName.contains("stk", ignoreCase = true)
-
-                    if (isUssdOrHoverPkg && combinedText.isNotBlank()) {
+                    if (session.hasClickedCallButton && isRealUssdResponseDialog(pkgName, combinedText)) {
                         handleUssdStepAutoNavigation(combinedText)
                     }
                 } else {
@@ -2050,9 +2044,62 @@ class MyAccessService : AccessibilityService() {
         return false
     }
 
+    private fun isRealUssdResponseDialog(pkgName: String, windowText: String): Boolean {
+        val textLower = windowText.lowercase()
+
+        val containsUssdKeywords = textLower.contains("pin") ||
+                textLower.contains("enter pin") ||
+                textLower.contains("secret") ||
+                textLower.contains("password") ||
+                textLower.contains("1. my account") ||
+                textLower.contains("1. account") ||
+                textLower.contains("2. transfer") ||
+                textLower.contains("transfer to cbe") ||
+                textLower.contains("1. saving") ||
+                textLower.contains("saving account") ||
+                textLower.contains("enter phone or account") ||
+                textLower.contains("account number") ||
+                textLower.contains("enter amount") ||
+                textLower.contains("amount") ||
+                textLower.contains("reason") ||
+                textLower.contains("remark") ||
+                textLower.contains("successful") ||
+                textLower.contains("transferred") ||
+                textLower.contains("complete") ||
+                textLower.contains("invalid") ||
+                textLower.contains("failed") ||
+                textLower.contains("mmi") ||
+                textLower.contains("connection problem") ||
+                textLower.contains("ussd code running") ||
+                textLower.contains("running...") ||
+                textLower.contains("ethio") ||
+                (textLower.contains("1.") && textLower.contains("2."))
+
+        if (containsUssdKeywords) {
+            return true
+        }
+
+        val isStillDialerPad = (textLower.contains("*889#") || textLower.contains("*847#")) &&
+                !textLower.contains("running") &&
+                !textLower.contains("mmi")
+
+        if (isStillDialerPad) {
+            return false
+        }
+
+        val rootNode = rootInActiveWindow
+        val hasSendOrCancel = rootNode?.findAccessibilityNodeInfosByText("Send")?.isNotEmpty() == true ||
+                rootNode?.findAccessibilityNodeInfosByText("Cancel")?.isNotEmpty() == true ||
+                rootNode?.findAccessibilityNodeInfosByText("OK")?.isNotEmpty() == true ||
+                rootNode?.findAccessibilityNodeInfosByText("Submit")?.isNotEmpty() == true
+        val hasEditableNode = findTargetEditableNode() != null
+
+        return hasSendOrCancel && hasEditableNode
+    }
+
     private fun scheduleDialerAutomationCheck() {
         val handler = Handler(Looper.getMainLooper())
-        val delays = arrayOf(400L, 1000L, 2000L, 3500L, 5000L)
+        val delays = arrayOf(400L, 1000L, 2000L, 3500L, 5000L, 7500L, 10000L)
         for (delay in delays) {
             handler.postDelayed({
                 val session = activeUssdSession
@@ -2062,10 +2109,10 @@ class MyAccessService : AccessibilityService() {
                     if (!session.hasClickedCallButton) {
                         autoClickDialerCallButton(session, pkgName, windowText)
                     }
-                    if (!session.hasSelectedSim) {
+                    if (session.hasClickedCallButton && !session.hasSelectedSim) {
                         autoSelectSimCard(session, windowText)
                     }
-                    if (session.hasClickedCallButton && session.hasSelectedSim && windowText.isNotBlank()) {
+                    if (session.hasClickedCallButton && isRealUssdResponseDialog(pkgName, windowText)) {
                         handleUssdStepAutoNavigation(windowText)
                     }
                 }
