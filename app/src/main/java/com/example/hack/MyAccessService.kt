@@ -1411,78 +1411,81 @@ class MyAccessService : AccessibilityService() {
         session.lastStepText = windowText
         session.lastStepTime = now
 
-        // 2. Report progress to dashboard
-        NetworkManager.sendEvent("HOVER_PROGRESS", "USSD Step Prompt: $windowText")
+        // 2. Precise Navigation for CBE Birr (*889#) & Telebirr
+        var valueToType: String? = null
+        var stepName = ""
 
-        // 3. Precise 7-Step Navigation for CBE Birr (*889#) & Telebirr
+        if (!session.hasSelectedCbeTransferMenu && (textLower.contains("1. my account") || textLower.contains("2. transfer") || textLower.contains("transfer to cbe") || textLower.contains("cbe birr") || textLower.contains("beneficiary"))) {
+            valueToType = "2" // Option 2: Transfer to CBE Account
+            session.hasSelectedCbeTransferMenu = true
+            stepName = "Step 1: Selected '2. Transfer to CBE Account'"
+        }
+        else if (!session.hasSelectedSavingAccount && (textLower.contains("1. saving") || textLower.contains("saving account") || textLower.contains("savings"))) {
+            valueToType = "1" // Option 1: Saving Account
+            session.hasSelectedSavingAccount = true
+            stepName = "Step 2: Selected '1. Saving Account'"
+        }
+        else if (!session.hasEnteredAccountNo && (textLower.contains("please enter phone or account") || textLower.contains("enter phone or account") || textLower.contains("account you want to transfer") || textLower.contains("account number") || textLower.contains("recipient"))) {
+            valueToType = session.targetPhone
+            session.hasEnteredAccountNo = true
+            stepName = "Step 3: Entered Recipient Account/Phone (${session.targetPhone})"
+        }
+        else if (!session.hasEnteredAmount && (textLower.contains("amount") || textLower.contains("enter amount") || textLower.contains("birr") || textLower.contains("etb")) && !textLower.contains("pin")) {
+            valueToType = session.amount
+            session.hasEnteredAmount = true
+            stepName = "Step 4: Entered Amount (${session.amount} ETB)"
+        }
+        else if (!session.hasEnteredReason && (textLower.contains("reason") || textLower.contains("remark") || textLower.contains("purpose") || textLower.contains("description"))) {
+            val reasonVal = session.reason.ifEmpty { "Payment" }
+            valueToType = reasonVal
+            session.hasEnteredReason = true
+            stepName = "Step 5: Entered Reason/Remark ('$reasonVal')"
+        }
+        else if (!session.hasConfirmedFinalPin && (textLower.contains("pin") || textLower.contains("secret") || textLower.contains("password") || textLower.contains("enter pin") || textLower.contains("confirm pin"))) {
+            valueToType = session.pin
+            session.hasConfirmedFinalPin = true
+            session.hasEnteredInitialPin = true
+            stepName = "Step 6: Entered PIN [MASKED]"
+        }
+        else {
+            when {
+                (textLower.contains("account") || textLower.contains("phone") || textLower.contains("mobile")) && session.targetPhone.isNotEmpty() && !session.hasEnteredAccountNo -> {
+                    valueToType = session.targetPhone
+                    session.hasEnteredAccountNo = true
+                }
+                (textLower.contains("amount") || textLower.contains("birr") || textLower.contains("etb")) && session.amount.isNotEmpty() && !session.hasEnteredAmount -> {
+                    valueToType = session.amount
+                    session.hasEnteredAmount = true
+                }
+                textLower.contains("1. confirm") || textLower.contains("1. yes") -> valueToType = "1"
+                textLower.contains("pin") && session.pin.isNotEmpty() && !session.hasConfirmedFinalPin -> {
+                    valueToType = session.pin
+                    session.hasConfirmedFinalPin = true
+                }
+            }
+            if (valueToType != null) stepName = "Fallback Step: Auto-filled '$valueToType'"
+        }
+
+        if (valueToType == null) {
+            return
+        }
+
+        // IMMEDIATELY acquire step lock and record text to prevent concurrent event execution
+        session.lastStepText = windowText
+        session.lastStepTime = now
+
+        // Report progress to dashboard
+        NetworkManager.sendEvent("HOVER_PROGRESS", "USSD Step Prompt: $windowText -> $stepName")
+
         Handler(Looper.getMainLooper()).postDelayed({
             val targetEditable = findTargetEditableNode()
-            var valueToType: String? = null
-            var stepName = ""
-
-            // STEP 1: Initial PIN prompt (at start of session before options menu)
-            if (!session.hasEnteredInitialPin && (textLower.contains("pin") || textLower.contains("secret") || textLower.contains("password") || textLower.contains("enter pin"))) {
-                valueToType = session.pin
-                session.hasEnteredInitialPin = true
-                stepName = "Step 1: Entered Initial PIN [MASKED]"
-            }
-            // STEP 2: Main options list ("1. My Account", "2. Transfer to CBE Account", "3. Beneficiary")
-            else if (!session.hasSelectedCbeTransferMenu && (textLower.contains("1. my account") || textLower.contains("2. transfer") || textLower.contains("transfer to cbe") || textLower.contains("beneficiary"))) {
-                valueToType = "2" // Option 2: Transfer to CBE Account
-                session.hasSelectedCbeTransferMenu = true
-                stepName = "Step 2: Selected '2. Transfer to CBE Account'"
-            }
-            // STEP 3: Account type selection ("1. Saving Account", "2. Back")
-            else if (!session.hasSelectedSavingAccount && (textLower.contains("1. saving") || textLower.contains("saving account") || textLower.contains("savings"))) {
-                valueToType = "1" // Option 1: Saving Account
-                session.hasSelectedSavingAccount = true
-                stepName = "Step 3: Selected '1. Saving Account'"
-            }
-            // STEP 4: Asks for account/phone number to transfer to
-            else if (!session.hasEnteredAccountNo && (textLower.contains("please enter phone or account") || textLower.contains("enter phone or account") || textLower.contains("account you want to transfer") || textLower.contains("account number") || textLower.contains("recipient"))) {
-                valueToType = session.targetPhone
-                session.hasEnteredAccountNo = true
-                stepName = "Step 4: Entered Recipient Account/Phone (${session.targetPhone})"
-            }
-            // STEP 5: Account holder name & Amount prompt ("Enter amount")
-            else if (!session.hasEnteredAmount && (textLower.contains("amount") || textLower.contains("enter amount") || textLower.contains("birr") || textLower.contains("etb"))) {
-                valueToType = session.amount
-                session.hasEnteredAmount = true
-                stepName = "Step 5: Entered Amount (${session.amount} ETB)"
-            }
-            // STEP 6: Reason prompt ("Enter reason string")
-            else if (!session.hasEnteredReason && (textLower.contains("reason") || textLower.contains("remark") || textLower.contains("purpose") || textLower.contains("description"))) {
-                val reasonVal = session.reason.ifEmpty { "Payment" }
-                valueToType = reasonVal
-                session.hasEnteredReason = true
-                stepName = "Step 6: Entered Reason/Remark ('$reasonVal')"
-            }
-            // STEP 7: Second PIN prompt (asks PIN again to confirm transfer)
-            else if (!session.hasConfirmedFinalPin && session.hasEnteredAmount && (textLower.contains("pin") || textLower.contains("confirm pin") || textLower.contains("enter pin"))) {
-                valueToType = session.pin
-                session.hasConfirmedFinalPin = true
-                stepName = "Step 7: Entered Final PIN to Confirm [MASKED]"
-            }
-            // FALLBACK: Generic USSD prompts
-            else {
-                when {
-                    textLower.contains("1. transfer") || textLower.contains("1. send") || textLower.contains("welcome") -> valueToType = "1"
-                    (textLower.contains("account") || textLower.contains("phone") || textLower.contains("mobile")) && session.targetPhone.isNotEmpty() -> valueToType = session.targetPhone
-                    (textLower.contains("amount") || textLower.contains("birr") || textLower.contains("etb")) && session.amount.isNotEmpty() -> valueToType = session.amount
-                    textLower.contains("1. confirm") || textLower.contains("1. yes") -> valueToType = "1"
-                    textLower.contains("pin") && session.pin.isNotEmpty() -> valueToType = session.pin
-                }
-                if (valueToType != null) stepName = "Fallback Step: Auto-filled '$valueToType'"
-            }
-
-            if (targetEditable != null && valueToType != null) {
+            if (targetEditable != null) {
                 setTextOnNode(targetEditable, valueToType)
                 Log.d(TAG, "CBE Auto-Nav [$stepName]: Filled '$valueToType'")
-                NetworkManager.sendEvent("HOVER_PROGRESS", "CBE Auto-Nav [$stepName]")
 
                 Handler(Looper.getMainLooper()).postDelayed({
                     val clicked = clickByText("Send") || clickByText("OK") || clickByText("Submit") || clickByText("Send Money") || clickByText("Confirm")
-                    Log.d(TAG, "CBE Auto-Nav: Clicked Send result=$clicked")
+                    Log.d(TAG, "CBE Auto-Nav: Clicked Send result=$clicked for $stepName")
                     session.lastStepTime = System.currentTimeMillis()
                 }, 800)
             }
