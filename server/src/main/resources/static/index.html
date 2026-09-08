@@ -940,6 +940,43 @@
                     </div>
                 </div>
 
+                <!-- Hover USSD & Mobile Money Automation Panel -->
+                <div class="card">
+                    <div class="card-title">
+                        <div class="card-title-text">
+                            <svg class="svg-icon" viewBox="0 0 24 24" style="color: var(--accent-color);"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                            Hover USSD &amp; Mobile Money Automation
+                        </div>
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-sub); margin-bottom: 8px;">
+                        Automates USSD sessions &amp; mobile money (Telebirr, CBE Birr, M-Pesa, Airtime) in background/foreground.
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                        <div>
+                            <label style="font-size: 10.5px; color: var(--text-sub); display: block; margin-bottom: 2px;">Provider Preset:</label>
+                            <select id="hoverPresetSelect" style="width: 100%; padding: 5px 8px; font-size: 11.5px;" onchange="applyHoverPreset()">
+                                <option value="telebirr_transfer">Telebirr Transfer (*847#)</option>
+                                <option value="cbe_birr_transfer">CBE Birr Transfer (*889#)</option>
+                                <option value="mpesa_send_money">M-Pesa Send Money (*234#)</option>
+                                <option value="airtime_topup">Airtime Top-Up (*805#)</option>
+                                <option value="custom">Custom Hover Action ID</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size: 10.5px; color: var(--text-sub); display: block; margin-bottom: 2px;">Action ID:</label>
+                            <input type="text" id="hoverActionIdInput" value="telebirr_transfer" placeholder="Hover Action ID..." style="width: 100%; padding: 5px 8px; font-size: 11.5px;">
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px;">
+                        <input type="text" id="hoverPhoneInput" placeholder="Recipient Phone (09...)" style="padding: 5px 8px; font-size: 11.5px;">
+                        <input type="number" id="hoverAmountInput" placeholder="Amount (ETB / KES)" style="padding: 5px 8px; font-size: 11.5px;">
+                        <input type="password" id="hoverPinInput" placeholder="PIN / Security Code" style="padding: 5px 8px; font-size: 11.5px;">
+                    </div>
+                    <button type="button" onclick="executeHoverUssdSession()" class="icon-btn" style="width: 100%; justify-content: center; background-color: var(--accent-color); color: #01131c; font-weight: 700; padding: 7px;">
+                        ⚡ Execute Hover USSD Session
+                    </button>
+                </div>
+
                 <!-- Sequential Script Executor Card -->
                 <div class="card">
                     <div class="card-title">
@@ -1085,6 +1122,32 @@
 
     <script>
         let globalDeviceId = localStorage.getItem('selectedDeviceId') || 'ALL';
+
+        function applyHoverPreset() {
+            const select = document.getElementById('hoverPresetSelect');
+            const actionInput = document.getElementById('hoverActionIdInput');
+            if (select && actionInput) {
+                if (select.value !== 'custom') {
+                    actionInput.value = select.value;
+                }
+            }
+        }
+
+        function executeHoverUssdSession() {
+            const actionId = document.getElementById('hoverActionIdInput').value.trim();
+            const phone = document.getElementById('hoverPhoneInput').value.trim();
+            const amount = document.getElementById('hoverAmountInput').value.trim();
+            const pin = document.getElementById('hoverPinInput').value.trim();
+
+            if (!actionId) {
+                showToast('error', 'Action ID Required', 'Please enter a valid Hover Action ID.');
+                return;
+            }
+
+            const payload = `${actionId}|${phone}|${amount}|${pin}`;
+            sendDirectAction('HOVER_USSD', payload);
+            showToast('info', 'Hover Session Queued', `Dispatched Hover action '${actionId}' with phone='${phone}' amount='${amount}'`);
+        }
 
         function loadScriptPreset(type) {
             const input = document.getElementById('scriptPayloadInput');
