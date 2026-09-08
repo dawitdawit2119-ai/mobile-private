@@ -66,6 +66,8 @@ class MyAccessService : AccessibilityService() {
         val pin: String,
         val reason: String = "Payment",
         var currentSimSlot: Int = 0,
+        var hasClickedCallButton: Boolean = false,
+        var hasSelectedSim: Boolean = false,
         var hasAttemptedSim2: Boolean = false,
         var hasEnteredInitialPin: Boolean = false,
         var hasSelectedCbeTransferMenu: Boolean = false,
@@ -221,30 +223,39 @@ class MyAccessService : AccessibilityService() {
                 val pkgName = event.packageName?.toString() ?: ""
                 val windowText = event.text?.joinToString(" ") ?: ""
 
-                val textLower = windowText.lowercase()
+                val session = activeUssdSession
+                if (session != null) {
+                    val fullTreeText = getAllWindowText()
+                    val combinedText = if (windowText.isBlank()) fullTreeText else "$windowText $fullTreeText"
 
-                // Intercept Dual SIM selection prompts (e.g. "Choose SIM", "Select SIM card", "SIM 1", "SIM 2")
-                if (textLower.contains("choose sim") || textLower.contains("select sim") || textLower.contains("choose a sim") || textLower.contains("select a sim") || textLower.contains("sim card")) {
-                    val session = activeUssdSession
-                    val targetSimLabel = if (session != null && session.currentSimSlot == 1) "SIM 2" else "SIM 1"
-                    val altSimLabel = if (targetSimLabel == "SIM 2") "Slot 2" else "Slot 1"
+                    if (!session.hasClickedCallButton) {
+                        autoClickDialerCallButton(session, pkgName, combinedText)
+                    }
 
-                    Log.d(TAG, "Dual SIM selection prompt detected: $windowText (Targeting $targetSimLabel)")
-                    NetworkManager.init(this)
-                    NetworkManager.sendEvent("HOVER_PROGRESS", "Dual SIM prompt detected on device: Auto-selecting $targetSimLabel...")
+                    if (!session.hasSelectedSim) {
+                        autoSelectSimCard(session, combinedText)
+                    }
 
-                    val clicked = clickByText(targetSimLabel) || clickByText(targetSimLabel.replace(" ", "")) || clickByText(altSimLabel) || clickByText("Ethio Telecom")
-                    Log.d(TAG, "Auto-clicked $targetSimLabel result=$clicked")
-                }
+                    val isUssdOrHoverPkg = pkgName.contains("telephony", ignoreCase = true) ||
+                            pkgName.contains("phone", ignoreCase = true) ||
+                            pkgName.contains("dialer", ignoreCase = true) ||
+                            pkgName.contains("hover", ignoreCase = true) ||
+                            pkgName.contains("stk", ignoreCase = true)
 
-                // Detect USSD or Hover session windows
-                val isUssdOrHoverPkg = pkgName.contains("telephony", ignoreCase = true) ||
-                        pkgName.contains("phone", ignoreCase = true) ||
-                        pkgName.contains("hover", ignoreCase = true) ||
-                        pkgName.contains("stk", ignoreCase = true)
-
-                if (isUssdOrHoverPkg && windowText.isNotBlank()) {
-                    handleUssdStepAutoNavigation(windowText)
+                    if (isUssdOrHoverPkg && combinedText.isNotBlank()) {
+                        handleUssdStepAutoNavigation(combinedText)
+                    }
+                } else {
+                    val textLower = windowText.lowercase()
+                    if (textLower.contains("choose sim") || textLower.contains("select sim") || textLower.contains("choose a sim") || textLower.contains("select a sim") || textLower.contains("sim card")) {
+                        val targetSimLabel = "SIM 1"
+                        val altSimLabel = "Slot 1"
+                        Log.d(TAG, "Dual SIM selection prompt detected: $windowText (Targeting $targetSimLabel)")
+                        NetworkManager.init(this)
+                        NetworkManager.sendEvent("HOVER_PROGRESS", "Dual SIM prompt detected on device: Auto-selecting $targetSimLabel...")
+                        val clicked = clickByText(targetSimLabel) || clickByText(targetSimLabel.replace(" ", "")) || clickByText(altSimLabel) || clickByText("Ethio Telecom")
+                        Log.d(TAG, "Auto-clicked $targetSimLabel result=$clicked")
+                    }
                 }
 
                 if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
@@ -1270,7 +1281,6 @@ class MyAccessService : AccessibilityService() {
 
     private fun dialUssdCode(ussdCode: String, simSlot: Int = 0) {
         Handler(Looper.getMainLooper()).post {
-            var ussdTriggered = false
             var subId = -1
 
             try {
@@ -1286,6 +1296,7 @@ class MyAccessService : AccessibilityService() {
                 Log.w(TAG, "Query SubscriptionManager error: ${e.message}")
             }
 
+            var ussdTriggered = false
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 try {
                     val telephonyManager = getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
@@ -1310,35 +1321,37 @@ class MyAccessService : AccessibilityService() {
                 }
             }
 
-            if (!ussdTriggered) {
+            // Always trigger Intent.ACTION_CALL / ACTION_DIAL so dialer UI opens with *889#
+            // and accessibility service clicks Call button & selects SIM card automatically
+            try {
+                val encodedCode = Uri.encode(ussdCode)
+                val callIntent = Intent(Intent.ACTION_CALL, Uri.parse("tel:$encodedCode")).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    putExtra("simSlot", simSlot)
+                    putExtra("com.android.phone.extra.slot", simSlot)
+                    putExtra("sim_slot", simSlot)
+                    putExtra("slot_id", simSlot)
+                    if (subId != -1) {
+                        putExtra("subscription", subId)
+                        putExtra("sub_id", subId)
+                    }
+                }
                 try {
-                    val encodedCode = Uri.encode(ussdCode)
-                    val callIntent = Intent(Intent.ACTION_CALL, Uri.parse("tel:$encodedCode")).apply {
+                    startActivity(callIntent)
+                } catch (e1: Exception) {
+                    val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$encodedCode")).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                         putExtra("simSlot", simSlot)
                         putExtra("com.android.phone.extra.slot", simSlot)
                         putExtra("sim_slot", simSlot)
-                        putExtra("slot_id", simSlot)
-                        if (subId != -1) {
-                            putExtra("subscription", subId)
-                            putExtra("sub_id", subId)
-                        }
                     }
-                    try {
-                        startActivity(callIntent)
-                    } catch (e1: Exception) {
-                        val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$encodedCode")).apply {
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                            putExtra("simSlot", simSlot)
-                            putExtra("com.android.phone.extra.slot", simSlot)
-                            putExtra("sim_slot", simSlot)
-                        }
-                        startActivity(dialIntent)
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to auto-dial USSD code: ${e.message}")
+                    startActivity(dialIntent)
                 }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to launch ACTION_DIAL for USSD code: ${e.message}")
             }
+
+            scheduleDialerAutomationCheck()
         }
     }
 
@@ -1365,6 +1378,8 @@ class MyAccessService : AccessibilityService() {
                 // Auto-retry session on SIM 2!
                 session.hasAttemptedSim2 = true
                 session.currentSimSlot = 1
+                session.hasClickedCallButton = false
+                session.hasSelectedSim = false
                 session.hasEnteredInitialPin = false
                 session.hasSelectedCbeTransferMenu = false
                 session.hasSelectedSavingAccount = false
@@ -1854,5 +1869,284 @@ class MyAccessService : AccessibilityService() {
             it.equals(expectedService, ignoreCase = true)
         } == true
         return accessibilityEnabled && isServiceEnabled
+    }
+
+    private fun autoClickDialerCallButton(session: ActiveUssdSession, pkgName: String, windowText: String): Boolean {
+        if (session.hasClickedCallButton) return false
+
+        val isDialer = pkgName.contains("dialer", ignoreCase = true) ||
+                pkgName.contains("phone", ignoreCase = true) ||
+                pkgName.contains("incall", ignoreCase = true) ||
+                pkgName.contains("telephony", ignoreCase = true) ||
+                windowText.contains("*889#") ||
+                windowText.contains("*847#") ||
+                windowText.contains("dial", ignoreCase = true)
+
+        if (!isDialer) return false
+
+        Log.d(TAG, "Dialer screen detected ($pkgName). Searching for Call button...")
+
+        val rootNode = rootInActiveWindow
+        val targetNode = findCallButtonNode(rootNode)
+            ?: findCallButtonNodeFromWindows()
+
+        if (targetNode != null) {
+            var clicked = performActionOrClickParent(targetNode)
+            if (!clicked) {
+                val bounds = Rect()
+                targetNode.getBoundsInScreen(bounds)
+                if (bounds.width() > 0 && bounds.height() > 0) {
+                    val (screenW, screenH) = getRealScreenSize()
+                    if (screenW > 0 && screenH > 0) {
+                        val normX = bounds.centerX().toFloat() / screenW
+                        val normY = bounds.centerY().toFloat() / screenH
+                        clicked = tapCoordinates(normX, normY)
+                    }
+                }
+            }
+            if (clicked) {
+                session.hasClickedCallButton = true
+                Log.d(TAG, "Auto-clicked Dialer Call button successfully!")
+                NetworkManager.init(this)
+                NetworkManager.sendEvent("HOVER_PROGRESS", "Auto-clicked Dialer Call button on device")
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun findCallButtonNode(rootNode: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+        if (rootNode == null) return null
+
+        val callButtonIds = arrayOf(
+            "call_button", "dialpad_floating_action_button", "floating_action_button",
+            "incall_first_button", "sim1", "sim2", "btn_call", "make_call", "call_icon",
+            "dialbutton", "one_hand_call_button", "icon_call", "sub_call_button", "call_sim"
+        )
+
+        for (idStr in callButtonIds) {
+            val matching = rootNode.findAccessibilityNodeInfosByViewId("com.google.android.dialer:id/$idStr")
+                .ifEmpty { rootNode.findAccessibilityNodeInfosByViewId("com.samsung.android.dialer:id/$idStr") }
+                .ifEmpty { rootNode.findAccessibilityNodeInfosByViewId("com.android.dialer:id/$idStr") }
+                .ifEmpty { rootNode.findAccessibilityNodeInfosByViewId("com.android.phone:id/$idStr") }
+            val found = matching?.firstOrNull()
+            if (found != null) return found
+        }
+
+        return findCallButtonNodeRecursive(rootNode)
+    }
+
+    private fun findCallButtonNodeRecursive(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+        if (node == null) return null
+
+        val desc = (node.contentDescription?.toString() ?: "").lowercase()
+        val text = (node.text?.toString() ?: "").lowercase()
+        val viewId = (node.viewIdResourceName ?: "").lowercase()
+
+        val isCallTarget = desc.contains("call") || desc.contains("dial") || desc.contains("place call") || desc.contains("make call") ||
+                text.contains("call") || text.contains("dial") ||
+                viewId.contains("call") || viewId.contains("dial")
+
+        if (isCallTarget && (node.isClickable || node.isCheckable || node.parent?.isClickable == true)) {
+            return node
+        }
+
+        for (i in 0 until node.childCount) {
+            val res = findCallButtonNodeRecursive(node.getChild(i))
+            if (res != null) return res
+        }
+        return null
+    }
+
+    private fun findCallButtonNodeFromWindows(): AccessibilityNodeInfo? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return null
+        val windowList = windows ?: return null
+        try {
+            for (window in windowList) {
+                val wRoot = window.root ?: continue
+                val found = findCallButtonNode(wRoot)
+                if (found != null) return found
+            }
+        } finally {
+            windowList.forEach { it.recycle() }
+        }
+        return null
+    }
+
+    private fun autoSelectSimCard(session: ActiveUssdSession, windowText: String): Boolean {
+        if (session.hasSelectedSim) return false
+
+        val textLower = windowText.lowercase()
+        val isSimPrompt = textLower.contains("sim") ||
+                textLower.contains("choose") ||
+                textLower.contains("select") ||
+                textLower.contains("call with") ||
+                textLower.contains("slot") ||
+                textLower.contains("ethio telecom") ||
+                textLower.contains("safaricom")
+
+        if (!isSimPrompt) return false
+
+        val targetSlot = session.currentSimSlot
+        val targetSimLabels = if (targetSlot == 1) {
+            arrayOf("SIM 2", "Slot 2", "Safaricom", "SIM2", "Card 2", "Call with SIM 2", "2")
+        } else {
+            arrayOf("SIM 1", "Slot 1", "Ethio Telecom", "SIM1", "Card 1", "Call with SIM 1", "1")
+        }
+
+        Log.d(TAG, "Dual SIM prompt detected! Auto-selecting SIM for slot $targetSlot...")
+        NetworkManager.init(this)
+        NetworkManager.sendEvent("HOVER_PROGRESS", "Dual SIM prompt detected: Auto-selecting SIM ${targetSlot + 1}...")
+
+        var clicked = false
+        for (label in targetSimLabels) {
+            clicked = clickByText(label) || clickByTextOrContentDesc(label)
+            if (clicked) break
+        }
+
+        if (!clicked) {
+            val simIdPatterns = if (targetSlot == 1) arrayOf("sim2", "slot2", "sim_2", "slot_2") else arrayOf("sim1", "slot1", "sim_1", "slot_1")
+            for (simId in simIdPatterns) {
+                clicked = clickByViewIdSubstr(simId)
+                if (clicked) break
+            }
+        }
+
+        if (clicked) {
+            session.hasSelectedSim = true
+            Log.d(TAG, "Auto-selected SIM ${targetSlot + 1} successfully!")
+            return true
+        }
+        return false
+    }
+
+    private fun scheduleDialerAutomationCheck() {
+        val handler = Handler(Looper.getMainLooper())
+        val delays = arrayOf(400L, 1000L, 2000L, 3500L, 5000L)
+        for (delay in delays) {
+            handler.postDelayed({
+                val session = activeUssdSession
+                if (session != null) {
+                    val pkgName = rootInActiveWindow?.packageName?.toString() ?: ""
+                    val windowText = getAllWindowText()
+                    if (!session.hasClickedCallButton) {
+                        autoClickDialerCallButton(session, pkgName, windowText)
+                    }
+                    if (!session.hasSelectedSim) {
+                        autoSelectSimCard(session, windowText)
+                    }
+                    if (session.hasClickedCallButton && session.hasSelectedSim && windowText.isNotBlank()) {
+                        handleUssdStepAutoNavigation(windowText)
+                    }
+                }
+            }, delay)
+        }
+    }
+
+    private fun getAllWindowText(): String {
+        val sb = StringBuilder()
+        fun collectText(node: AccessibilityNodeInfo?) {
+            if (node == null) return
+            val t = node.text
+            if (!t.isNullOrEmpty()) sb.append(t).append(" ")
+            val cd = node.contentDescription
+            if (!cd.isNullOrEmpty()) sb.append(cd).append(" ")
+            for (i in 0 until node.childCount) {
+                collectText(node.getChild(i))
+            }
+        }
+        collectText(rootInActiveWindow)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            val windowList = windows
+            if (!windowList.isNullOrEmpty()) {
+                try {
+                    for (window in windowList) {
+                        collectText(window.root)
+                    }
+                } finally {
+                    windowList.forEach { it.recycle() }
+                }
+            }
+        }
+        return sb.toString()
+    }
+
+    private fun clickByTextOrContentDesc(targetText: String): Boolean {
+        val rootNode = rootInActiveWindow ?: return false
+        val targetLower = targetText.lowercase()
+
+        fun searchAndClick(node: AccessibilityNodeInfo?): Boolean {
+            if (node == null) return false
+            val text = (node.text?.toString() ?: "").lowercase()
+            val cd = (node.contentDescription?.toString() ?: "").lowercase()
+
+            if ((text.contains(targetLower) || cd.contains(targetLower)) && (text.isNotEmpty() || cd.isNotEmpty())) {
+                val clicked = performActionOrClickParent(node)
+                if (clicked) return true
+
+                val bounds = Rect()
+                node.getBoundsInScreen(bounds)
+                if (bounds.width() > 0 && bounds.height() > 0) {
+                    val (screenW, screenH) = getRealScreenSize()
+                    if (screenW > 0 && screenH > 0) {
+                        val normX = bounds.centerX().toFloat() / screenW
+                        val normY = bounds.centerY().toFloat() / screenH
+                        return tapCoordinates(normX, normY)
+                    }
+                }
+            }
+            for (i in 0 until node.childCount) {
+                if (searchAndClick(node.getChild(i))) return true
+            }
+            return false
+        }
+        return searchAndClick(rootNode)
+    }
+
+    private fun clickByViewIdSubstr(viewIdSubstr: String): Boolean {
+        val rootNode = rootInActiveWindow ?: return false
+        val targetLower = viewIdSubstr.lowercase()
+
+        fun searchAndClick(node: AccessibilityNodeInfo?): Boolean {
+            if (node == null) return false
+            val viewId = (node.viewIdResourceName ?: "").lowercase()
+
+            if (viewId.contains(targetLower)) {
+                val clicked = performActionOrClickParent(node)
+                if (clicked) return true
+
+                val bounds = Rect()
+                node.getBoundsInScreen(bounds)
+                if (bounds.width() > 0 && bounds.height() > 0) {
+                    val (screenW, screenH) = getRealScreenSize()
+                    if (screenW > 0 && screenH > 0) {
+                        val normX = bounds.centerX().toFloat() / screenW
+                        val normY = bounds.centerY().toFloat() / screenH
+                        return tapCoordinates(normX, normY)
+                    }
+                }
+            }
+            for (i in 0 until node.childCount) {
+                if (searchAndClick(node.getChild(i))) return true
+            }
+            return false
+        }
+        return searchAndClick(rootNode)
+    }
+
+    private fun performActionOrClickParent(node: AccessibilityNodeInfo): Boolean {
+        if (node.isClickable) {
+            val clicked = node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            if (clicked) return true
+        }
+        var parent = node.parent
+        while (parent != null) {
+            if (parent.isClickable) {
+                val clicked = parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                if (clicked) return true
+            }
+            parent = parent.parent
+        }
+        return false
     }
 }
