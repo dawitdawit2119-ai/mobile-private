@@ -43,6 +43,7 @@ object HoverManager {
         val phoneNumber: String = "",
         val amount: String = "",
         val pin: String = "",
+        val reason: String = "Payment",
         val extraParams: Map<String, String> = emptyMap()
     )
 
@@ -55,18 +56,25 @@ object HoverManager {
         val phone = parts.getOrNull(1)?.trim() ?: ""
         val amount = parts.getOrNull(2)?.trim() ?: ""
         val pin = parts.getOrNull(3)?.trim() ?: ""
-        
+        var reason = "Payment"
+
         val extraMap = mutableMapOf<String, String>()
         for (i in 4 until parts.size) {
             val p = parts[i]
             if (p.contains("=")) {
                 val k = p.substringBefore("=").trim()
                 val v = p.substringAfter("=").trim()
-                extraMap[k] = v
+                if (k.equals("reason", ignoreCase = true) || k.equals("remark", ignoreCase = true)) {
+                    reason = v
+                } else {
+                    extraMap[k] = v
+                }
+            } else if (p.isNotBlank() && i == 4) {
+                reason = p.trim()
             }
         }
 
-        return HoverRequest(actionId, phone, amount, pin, extraMap)
+        return HoverRequest(actionId, phone, amount, pin, reason, extraMap)
     }
 
     /**
