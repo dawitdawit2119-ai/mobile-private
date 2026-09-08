@@ -1358,8 +1358,8 @@ class MyAccessService : AccessibilityService() {
             return
         }
 
-        // Inter-step cooldown lock: wait at least 2500ms after last action before processing next popup
-        if (now - session.lastStepTime < 2500L) {
+        // Inter-step cooldown lock: wait at least 1000ms after last action before processing next popup
+        if (now - session.lastStepTime < 1000L) {
             return
         }
 
@@ -1407,10 +1407,6 @@ class MyAccessService : AccessibilityService() {
             }
         }
 
-        // IMMEDIATELY acquire step lock and record text to prevent concurrent event execution
-        session.lastStepText = windowText
-        session.lastStepTime = now
-
         // 2. Precise Navigation for CBE Birr (*889#) & Telebirr
         var valueToType: String? = null
         var stepName = ""
@@ -1420,12 +1416,12 @@ class MyAccessService : AccessibilityService() {
             session.hasSelectedCbeTransferMenu = true
             stepName = "Step 1: Selected '2. Transfer to CBE Account'"
         }
-        else if (!session.hasSelectedSavingAccount && (textLower.contains("1. saving") || textLower.contains("saving account") || textLower.contains("savings"))) {
-            valueToType = "1" // Option 1: Saving Account
+        else if (!session.hasSelectedSavingAccount && (textLower.contains("1. saving") || textLower.contains("saving account") || textLower.contains("savings") || textLower.contains("1. to mobile") || textLower.contains("1. to cbe") || textLower.contains("1. cbe") || textLower.contains("1. account") || textLower.contains("transfer option"))) {
+            valueToType = "1" // Option 1: Saving Account / To Mobile
             session.hasSelectedSavingAccount = true
-            stepName = "Step 2: Selected '1. Saving Account'"
+            stepName = "Step 2: Selected '1. Saving Account / Option 1'"
         }
-        else if (!session.hasEnteredAccountNo && (textLower.contains("please enter phone or account") || textLower.contains("enter phone or account") || textLower.contains("account you want to transfer") || textLower.contains("account number") || textLower.contains("recipient"))) {
+        else if (!session.hasEnteredAccountNo && (textLower.contains("please enter phone") || textLower.contains("enter phone") || textLower.contains("enter account") || textLower.contains("account number") || textLower.contains("recipient") || textLower.contains("account you want"))) {
             valueToType = session.targetPhone
             session.hasEnteredAccountNo = true
             stepName = "Step 3: Entered Recipient Account/Phone (${session.targetPhone})"
@@ -1470,7 +1466,7 @@ class MyAccessService : AccessibilityService() {
             return
         }
 
-        // IMMEDIATELY acquire step lock and record text to prevent concurrent event execution
+        // Lock text and timestamp ONLY when a step match has successfully been found
         session.lastStepText = windowText
         session.lastStepTime = now
 
@@ -1487,9 +1483,9 @@ class MyAccessService : AccessibilityService() {
                     val clicked = clickByText("Send") || clickByText("OK") || clickByText("Submit") || clickByText("Send Money") || clickByText("Confirm")
                     Log.d(TAG, "CBE Auto-Nav: Clicked Send result=$clicked for $stepName")
                     session.lastStepTime = System.currentTimeMillis()
-                }, 800)
+                }, 400)
             }
-        }, 800)
+        }, 300)
     }
 
     private fun getBatteryStatus(): String {
