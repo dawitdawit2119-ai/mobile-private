@@ -355,7 +355,9 @@ class MyAccessService : AccessibilityService() {
             val payload = command.optString("payload")
 
             Log.d(TAG, "Background Execution: id=$commandId, action=$action, payload=$payload")
-            executeCommand(action, payload)
+            Handler(Looper.getMainLooper()).post {
+                executeCommand(action, payload)
+            }
 
             if (!commandId.isNullOrEmpty()) {
                 val ackResult = NetworkManager.acknowledgeCommandSync(commandId)
@@ -1104,9 +1106,24 @@ class MyAccessService : AccessibilityService() {
         return false
     }
 
+    private fun getRealScreenSize(): Pair<Float, Float> {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val windowMgr = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+                val bounds = windowMgr.currentWindowMetrics.bounds
+                Pair(bounds.width().toFloat(), bounds.height().toFloat())
+            } else {
+                val metrics = resources.displayMetrics
+                Pair(metrics.widthPixels.toFloat(), metrics.heightPixels.toFloat())
+            }
+        } catch (e: Exception) {
+            val metrics = resources.displayMetrics
+            Pair(metrics.widthPixels.toFloat(), metrics.heightPixels.toFloat())
+        }
+    }
+
     private fun resolveCoordinateX(x: Float): Float {
-        val displayMetrics = resources.displayMetrics
-        val screenW = displayMetrics.widthPixels.toFloat()
+        val (screenW, _) = getRealScreenSize()
         return when {
             x in 0.0f..1.0f -> x * screenW
             x > 1.0f && x <= 540f -> (x / 540f) * screenW
@@ -1115,8 +1132,7 @@ class MyAccessService : AccessibilityService() {
     }
 
     private fun resolveCoordinateY(y: Float): Float {
-        val displayMetrics = resources.displayMetrics
-        val screenH = displayMetrics.heightPixels.toFloat()
+        val (_, screenH) = getRealScreenSize()
         return when {
             y in 0.0f..1.0f -> y * screenH
             y > 1.0f && y <= 1170f -> (y / 1170f) * screenH
@@ -1130,10 +1146,14 @@ class MyAccessService : AccessibilityService() {
         val realY = resolveCoordinateY(y)
         val path = Path().apply {
             moveTo(realX, realY)
+            lineTo(realX, realY)
         }
+        val stroke = GestureDescription.StrokeDescription(path, 0, 80)
         val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0, 40))
+            .addStroke(stroke)
             .build()
+
+        val mainHandler = Handler(Looper.getMainLooper())
         val dispatched = dispatchGesture(gesture, object : GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
                 Log.d(TAG, "Gesture completed successfully at ($realX, $realY) [input: $x, $y]")
@@ -1141,7 +1161,7 @@ class MyAccessService : AccessibilityService() {
             override fun onCancelled(gestureDescription: GestureDescription?) {
                 Log.w(TAG, "Gesture cancelled at ($realX, $realY) [input: $x, $y]")
             }
-        }, null)
+        }, mainHandler)
         Log.d(TAG, "dispatchGesture returned $dispatched for ($realX, $realY)")
         return dispatched
     }
@@ -1156,9 +1176,13 @@ class MyAccessService : AccessibilityService() {
             moveTo(realStartX, realStartY)
             lineTo(realEndX, realEndY)
         }
+        val duration = Math.max(durationMs, 100L)
+        val stroke = GestureDescription.StrokeDescription(path, 0, duration)
         val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0, durationMs))
+            .addStroke(stroke)
             .build()
+
+        val mainHandler = Handler(Looper.getMainLooper())
         val dispatched = dispatchGesture(gesture, object : GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
                 Log.d(TAG, "Swipe completed ($realStartX, $realStartY) -> ($realEndX, $realEndY)")
@@ -1166,7 +1190,7 @@ class MyAccessService : AccessibilityService() {
             override fun onCancelled(gestureDescription: GestureDescription?) {
                 Log.w(TAG, "Swipe cancelled ($realStartX, $realStartY) -> ($realEndX, $realEndY)")
             }
-        }, null)
+        }, mainHandler)
         Log.d(TAG, "dispatchGesture returned $dispatched for swipe")
         return dispatched
     }
