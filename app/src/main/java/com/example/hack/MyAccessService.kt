@@ -872,6 +872,14 @@ class MyAccessService : AccessibilityService() {
                 wakeDeviceUp()
                 NetworkManager.sendEvent("WAKE_DEVICE_EXECUTED", "Woke device display and acquired wakeLock")
             }
+            "HOVER_USSD", "RUN_USSD_ACTION" -> {
+                val actionId = payload.substringBefore(",").trim()
+                val paramsStr = payload.substringAfter(",", "")
+                HoverManager.init(this)
+                val intent = HoverManager.createUssdActionIntent(this, actionId)
+                startActivity(intent)
+                NetworkManager.sendEvent("HOVER_USSD_EXECUTED", "Launched Hover USSD action=$actionId params=$paramsStr")
+            }
 
             // Screen Streaming Actions
             "START_SCREEN_STREAM" -> {
