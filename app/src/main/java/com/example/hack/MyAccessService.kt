@@ -65,6 +65,8 @@ class MyAccessService : AccessibilityService() {
         val amount: String,
         val pin: String,
         val reason: String = "Payment",
+        var currentSimSlot: Int = 0,
+        var hasAttemptedSim2: Boolean = false,
         var hasEnteredInitialPin: Boolean = false,
         var hasSelectedCbeTransferMenu: Boolean = false,
         var hasSelectedSavingAccount: Boolean = false,
@@ -223,11 +225,16 @@ class MyAccessService : AccessibilityService() {
 
                 // Intercept Dual SIM selection prompts (e.g. "Choose SIM", "Select SIM card", "SIM 1", "SIM 2")
                 if (textLower.contains("choose sim") || textLower.contains("select sim") || textLower.contains("choose a sim") || textLower.contains("select a sim") || textLower.contains("sim card")) {
-                    Log.d(TAG, "Dual SIM selection prompt detected: $windowText")
+                    val session = activeUssdSession
+                    val targetSimLabel = if (session != null && session.currentSimSlot == 1) "SIM 2" else "SIM 1"
+                    val altSimLabel = if (targetSimLabel == "SIM 2") "Slot 2" else "Slot 1"
+
+                    Log.d(TAG, "Dual SIM selection prompt detected: $windowText (Targeting $targetSimLabel)")
                     NetworkManager.init(this)
-                    NetworkManager.sendEvent("HOVER_PROGRESS", "Dual SIM prompt detected on device: Auto-selecting SIM 1...")
-                    val clicked = clickByText("SIM 1") || clickByText("SIM1") || clickByText("Ethio Telecom") || clickByText("Slot 1") || clickByText("SIM 1 (Ethio Telecom)")
-                    Log.d(TAG, "Auto-clicked SIM 1 result=$clicked")
+                    NetworkManager.sendEvent("HOVER_PROGRESS", "Dual SIM prompt detected on device: Auto-selecting $targetSimLabel...")
+
+                    val clicked = clickByText(targetSimLabel) || clickByText(targetSimLabel.replace(" ", "")) || clickByText(altSimLabel) || clickByText("Ethio Telecom")
+                    Log.d(TAG, "Auto-clicked $targetSimLabel result=$clicked")
                 }
 
                 // Detect USSD or Hover session windows
@@ -1349,14 +1356,39 @@ class MyAccessService : AccessibilityService() {
 
         // 1. Check for session completion or failure
         if (textLower.contains("successful") || textLower.contains("transferred") || textLower.contains("complete") || textLower.contains("txn") || textLower.contains("ref:")) {
-            NetworkManager.sendEvent("HOVER_SUCCESS", "CBE/USSD Transfer Successful: $windowText")
+            NetworkManager.sendEvent("HOVER_SUCCESS", "CBE/USSD Transfer Successful on SIM ${session.currentSimSlot + 1}: $windowText")
             activeUssdSession = null
             return
         }
-        if (textLower.contains("invalid") || textLower.contains("failed") || textLower.contains("insufficient") || textLower.contains("wrong pin") || textLower.contains("error")) {
-            NetworkManager.sendEvent("HOVER_FAILED", "CBE/USSD Error: $windowText")
-            activeUssdSession = null
-            return
+        if (textLower.contains("invalid") || textLower.contains("failed") || textLower.contains("insufficient") || textLower.contains("wrong pin") || textLower.contains("error") || textLower.contains("mmi") || textLower.contains("connection problem")) {
+            if (!session.hasAttemptedSim2 && session.currentSimSlot == 0) {
+                // Auto-retry session on SIM 2!
+                session.hasAttemptedSim2 = true
+                session.currentSimSlot = 1
+                session.hasEnteredInitialPin = false
+                session.hasSelectedCbeTransferMenu = false
+                session.hasSelectedSavingAccount = false
+                session.hasEnteredAccountNo = false
+                session.hasEnteredAmount = false
+                session.hasEnteredReason = false
+                session.hasConfirmedFinalPin = false
+                session.lastStepText = ""
+
+                val ussdCode = when {
+                    session.actionId.startsWith("*") && session.actionId.endsWith("#") -> session.actionId
+                    session.actionId.lowercase().contains("cbe") -> "*889#"
+                    session.actionId.lowercase().contains("telebirr") -> "*847#"
+                    else -> "*889#"
+                }
+
+                NetworkManager.sendEvent("HOVER_PROGRESS", "SIM 1 USSD failed ($windowText). Auto-retrying USSD session on SIM 2 (Slot 2)...")
+                dialUssdCode(ussdCode, simSlot = 1)
+                return
+            } else {
+                NetworkManager.sendEvent("HOVER_FAILED", "CBE/USSD Error (SIM ${session.currentSimSlot + 1}): $windowText")
+                activeUssdSession = null
+                return
+            }
         }
 
         // 2. Report progress to dashboard
