@@ -1098,17 +1098,69 @@ class MyAccessService : AccessibilityService() {
         return false
     }
 
-    fun typeText(text: String): Boolean {
-        val rootNode = rootInActiveWindow ?: return false
-        val focusedNode = rootNode.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-            ?: findEditableNodeRecursive(rootNode)
-        if (focusedNode != null && focusedNode.isEditable) {
-            val arguments = Bundle().apply {
-                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
-            }
-            return focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)
+    private fun setTextOnNode(node: AccessibilityNodeInfo, text: String): Boolean {
+        try {
+            node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        } catch (ignored: Exception) {}
+
+        val args = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         }
-        return false
+
+        // Strategy 1: Direct ACTION_SET_TEXT
+        var success = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        if (success) {
+            val selArgs = Bundle().apply {
+                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, text.length)
+                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, text.length)
+            }
+            node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
+            return true
+        }
+
+        // Strategy 2: Clipboard + ACTION_PASTE (universal fallback for password/web/custom fields)
+        try {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val clip = ClipData.newPlainText("remote_input", text)
+            clipboard.setPrimaryClip(clip)
+
+            node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            success = node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+            if (success) return true
+        } catch (e: Exception) {
+            Log.e(TAG, "Paste fallback error: ${e.message}")
+        }
+
+        // Strategy 3: Physical tap at node bounds center + retry text insertion
+        try {
+            val bounds = Rect()
+            node.getBoundsInScreen(bounds)
+            if (bounds.width() > 0 && bounds.height() > 0) {
+                val (screenW, screenH) = getRealScreenSize()
+                if (screenW > 0 && screenH > 0) {
+                    val normX = bounds.centerX().toFloat() / screenW
+                    val normY = bounds.centerY().toFloat() / screenH
+                    tapCoordinates(normX, normY)
+
+                    success = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+                    if (!success) {
+                        success = node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Tap focus fallback error: ${e.message}")
+        }
+
+        return success
+    }
+
+    fun typeText(text: String): Boolean {
+        val node = findTargetEditableNode() ?: return false
+        activeInputBuffer.clear()
+        activeInputBuffer.append(text)
+        return setTextOnNode(node, text)
     }
 
     private fun findTargetEditableNode(): AccessibilityNodeInfo? {
@@ -1169,54 +1221,24 @@ class MyAccessService : AccessibilityService() {
                 val charStr = payload.substringAfter("CHAR:")
                 if (charStr.isNotEmpty()) {
                     activeInputBuffer.append(charStr)
-                    val fullText = activeInputBuffer.toString()
-                    val args = Bundle().apply {
-                        putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, fullText)
-                    }
-                    val setSuccess = focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
-                    if (setSuccess) {
-                        val selArgs = Bundle().apply {
-                            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, fullText.length)
-                            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, fullText.length)
-                        }
-                        focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
-                    }
-                    return setSuccess
+                    return setTextOnNode(focusedNode, activeInputBuffer.toString())
                 }
             }
             payload == "KEY:BACKSPACE" -> {
                 if (activeInputBuffer.isNotEmpty()) {
                     activeInputBuffer.deleteCharAt(activeInputBuffer.length - 1)
                 }
-                val fullText = activeInputBuffer.toString()
-                val args = Bundle().apply {
-                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, fullText)
-                }
-                val setSuccess = focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
-                if (setSuccess) {
-                    val selArgs = Bundle().apply {
-                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, fullText.length)
-                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, fullText.length)
-                    }
-                    focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
-                }
-                return setSuccess
+                return setTextOnNode(focusedNode, activeInputBuffer.toString())
             }
             payload == "KEY:DELETE" -> {
                 activeInputBuffer.clear()
-                val args = Bundle().apply {
-                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "")
-                }
-                return focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+                return setTextOnNode(focusedNode, "")
             }
             payload == "KEY:ENTER" -> {
                 val clicked = focusedNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
                 if (!clicked) {
                     activeInputBuffer.append("\n")
-                    val args = Bundle().apply {
-                        putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, activeInputBuffer.toString())
-                    }
-                    focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+                    setTextOnNode(focusedNode, activeInputBuffer.toString())
                 }
                 return true
             }
@@ -1263,18 +1285,7 @@ class MyAccessService : AccessibilityService() {
                 val textStr = payload.substringAfter("TEXT:")
                 activeInputBuffer.clear()
                 activeInputBuffer.append(textStr)
-                val args = Bundle().apply {
-                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, textStr)
-                }
-                val setSuccess = focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
-                if (setSuccess) {
-                    val selArgs = Bundle().apply {
-                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, textStr.length)
-                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, textStr.length)
-                    }
-                    focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
-                }
-                return setSuccess
+                return setTextOnNode(focusedNode, textStr)
             }
         }
         return false
@@ -1312,7 +1323,6 @@ class MyAccessService : AccessibilityService() {
         val (screenW, _) = getRealScreenSize()
         return when {
             x in 0.0f..1.0f -> x * screenW
-            x > 1.0f && x <= 540f -> (x / 540f) * screenW
             else -> x
         }
     }
@@ -1321,7 +1331,6 @@ class MyAccessService : AccessibilityService() {
         val (_, screenH) = getRealScreenSize()
         return when {
             y in 0.0f..1.0f -> y * screenH
-            y > 1.0f && y <= 1170f -> (y / 1170f) * screenH
             else -> y
         }
     }
