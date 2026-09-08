@@ -37,10 +37,21 @@ public class CommandController {
         return ResponseEntity.ok(saved);
     }
 
+    private boolean isDeviceMatch(String reqDevId, String targetDevId) {
+        if (reqDevId == null || reqDevId.trim().isEmpty() || "ALL".equalsIgnoreCase(reqDevId.trim())) return true;
+        if (targetDevId == null || targetDevId.trim().isEmpty() || "ALL".equalsIgnoreCase(targetDevId.trim())) return true;
+
+        String normReq = reqDevId.replace("+", " ").replace("_", " ").replaceAll("\\s+", " ").trim().toLowerCase();
+        String normTarget = targetDevId.replace("+", " ").replace("_", " ").replaceAll("\\s+", " ").trim().toLowerCase();
+
+        if (normReq.equals(normTarget)) return true;
+        return normReq.contains(normTarget) || normTarget.contains(normReq);
+    }
+
     @GetMapping
     public ResponseEntity<List<DeviceCommand>> getPendingCommands(@RequestParam(required = false) String deviceId) {
         List<DeviceCommand> pending = commandRepository.findByStatusIgnoreCase("PENDING").stream()
-                .filter(c -> deviceId == null || deviceId.isEmpty() || "ALL".equalsIgnoreCase(c.getTargetDeviceId()) || deviceId.equalsIgnoreCase(c.getTargetDeviceId()))
+                .filter(c -> isDeviceMatch(deviceId, c.getTargetDeviceId()))
                 .collect(Collectors.toList());
         return ResponseEntity.ok(pending);
     }
