@@ -11,6 +11,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven { url = java.net.URI("https://maven.hover.to/release") }
         maven { url = java.net.URI("file://${rootDir}/repo") }
     }
 }
