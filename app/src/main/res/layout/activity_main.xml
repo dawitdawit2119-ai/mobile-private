@@ -300,7 +300,48 @@
                     android:layout_height="48dp"
                     android:background="@drawable/bg_input_field"
                     android:paddingStart="8dp"
-                    android:entries="@array/province_array" />
+                    android:entries="@array/province_array"
+                    android:layout_marginBottom="14dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Attach Passport / Resume / Document (PDF, JPG, PNG):"
+                    android:textSize="12sp"
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="@drawable/bg_input_field"
+                    android:padding="8dp">
+
+                    <Button
+                        android:id="@+id/btnSelectDocument"
+                        android:layout_width="wrap_content"
+                        android:layout_height="38dp"
+                        android:text="Choose File"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="#FFFFFF"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp" />
+
+                    <TextView
+                        android:id="@+id/tvAttachedFileName"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="No file attached"
+                        android:textSize="12sp"
+                        android:textColor="#64748B"
+                        android:layout_marginStart="10dp"
+                        android:singleLine="true"
+                        android:ellipsize="end" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Card 3: Action & Confidentiality Disclaimer -->

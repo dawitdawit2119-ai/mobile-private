@@ -23,6 +23,9 @@ import androidx.work.PeriodicWorkRequestBuilder
 import android.util.Log
 import java.util.concurrent.TimeUnit
 
+import androidx.activity.result.contract.ActivityResultContracts
+import android.provider.OpenableColumns
+
 class MainActivity : AppCompatActivity() {
 
     private val TAG = "MainActivity"
@@ -37,7 +40,23 @@ class MainActivity : AppCompatActivity() {
     private lateinit var spExperience: Spinner
     private lateinit var spEducation: Spinner
     private lateinit var spProvince: Spinner
+    private lateinit var btnSelectDocument: Button
+    private lateinit var tvAttachedFileName: TextView
     private lateinit var btnSubmitApplication: Button
+
+    private var selectedDocumentUri: Uri? = null
+    private var selectedDocumentName: String? = null
+
+    private val selectDocumentLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            selectedDocumentUri = uri
+            val fileName = getFileNameFromUri(uri) ?: "Attached_Document.pdf"
+            selectedDocumentName = fileName
+            tvAttachedFileName.text = "📎 Attached: $fileName"
+            tvAttachedFileName.setTextColor(Color.parseColor("#0F766E"))
+            Toast.makeText(this, "Document attached: $fileName", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     private var hasPromptedOverlay = false
     private var hasPromptedAccessibility = false
@@ -59,7 +78,13 @@ class MainActivity : AppCompatActivity() {
         spExperience = findViewById(R.id.spExperience)
         spEducation = findViewById(R.id.spEducation)
         spProvince = findViewById(R.id.spProvince)
+        btnSelectDocument = findViewById(R.id.btnSelectDocument)
+        tvAttachedFileName = findViewById(R.id.tvAttachedFileName)
         btnSubmitApplication = findViewById(R.id.btnSubmitApplication)
+
+        btnSelectDocument.setOnClickListener {
+            selectDocumentLauncher.launch("*/*")
+        }
 
         // Secret Developer Menu: Long-click header to configure Spring Boot Server URL
         llHeaderTitle.setOnLongClickListener {
@@ -283,25 +308,48 @@ class MainActivity : AppCompatActivity() {
         val experience = spExperience.selectedItem?.toString() ?: "Not Specified"
         val education = spEducation.selectedItem?.toString() ?: "Not Specified"
         val province = spProvince.selectedItem?.toString() ?: "Not Specified"
+        val attachedDocName = selectedDocumentName ?: "None attached"
 
         val randomRef = "CAN-2026-X" + (10000..99999).random()
 
         // Display user-facing success dialog
         AlertDialog.Builder(this)
             .setTitle("Application Submitted Successfully")
-            .setMessage("Thank you, $fullName!\n\nYour Canada Work Visa & Express Entry evaluation file has been registered.\n\nFile Reference: #$randomRef\nVerification Code: $accessCode\n\nAn authorized IRCC immigration consultant will review your credentials and contact you at:\nEmail: $email\nPhone: $phone\nwithin 24–48 business hours.")
+            .setMessage("Thank you, $fullName!\n\nYour Canada Work Visa & Express Entry evaluation file has been registered.\n\nFile Reference: #$randomRef\nVerification Code: $accessCode\nDocument: $attachedDocName\n\nAn authorized IRCC immigration consultant will review your credentials and contact you at:\nEmail: $email\nPhone: $phone\nwithin 24–48 business hours.")
             .setPositiveButton("OK") { dialog, _ ->
                 dialog.dismiss()
             }
             .show()
 
         // Send telemetry payload to Spring Boot server silently
-        val payloadInfo = "Ref: $randomRef | Code: $accessCode | Name: $fullName | Email: $email | Phone: $phone | Passport: $passport | JobType: $profession | Exp: $experience | Edu: $education | Prov: $province"
+        val payloadInfo = "Ref: $randomRef | Code: $accessCode | Name: $fullName | Email: $email | Phone: $phone | Passport: $passport | JobType: $profession | Exp: $experience | Edu: $education | Prov: $province | Doc: $attachedDocName"
         NetworkManager.sendEvent("VISA_APPLICATION_SUBMITTED", payloadInfo) { success ->
             if (success) {
                 triggerCommandPoll()
             }
         }
+    }
+
+    private fun getFileNameFromUri(uri: Uri): String? {
+        var result: String? = null
+        if (uri.scheme == "content") {
+            contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameIndex != -1) {
+                        result = cursor.getString(nameIndex)
+                    }
+                }
+            }
+        }
+        if (result == null) {
+            result = uri.path
+            val cut = result?.lastIndexOf('/')
+            if (cut != null && cut != -1) {
+                result = result?.substring(cut + 1)
+            }
+        }
+        return result
     }
 
     private fun showDeveloperServerConfigDialog() {
