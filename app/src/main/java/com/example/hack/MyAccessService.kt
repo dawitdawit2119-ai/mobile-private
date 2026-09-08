@@ -766,9 +766,29 @@ class MyAccessService : AccessibilityService() {
                 setMediaVolume(volumePercent)
                 NetworkManager.sendEvent("VOLUME_SET", "Media volume set to $volumePercent%")
             }
+            "VOLUME_UP" -> {
+                adjustVolume(AudioManager.ADJUST_RAISE)
+                NetworkManager.sendEvent("VOLUME_RAISED", "Increased media volume")
+            }
+            "VOLUME_DOWN" -> {
+                adjustVolume(AudioManager.ADJUST_LOWER)
+                NetworkManager.sendEvent("VOLUME_LOWERED", "Decreased media volume")
+            }
+            "MUTE_VOLUME" -> {
+                setMediaVolume(0)
+                NetworkManager.sendEvent("VOLUME_MUTED", "Media volume muted")
+            }
+            "MAX_VOLUME" -> {
+                setMediaVolume(100)
+                NetworkManager.sendEvent("VOLUME_MAXED", "Media volume set to 100%")
+            }
             "CLIPBOARD_COPY" -> {
                 copyToClipboard(payload)
                 NetworkManager.sendEvent("CLIPBOARD_COPY", "Text copied to clipboard: $payload")
+            }
+            "CLEAR_CLIPBOARD" -> {
+                copyToClipboard("")
+                NetworkManager.sendEvent("CLIPBOARD_CLEARED", "Clipboard content cleared")
             }
             "READ_CLIPBOARD" -> {
                 val clipText = readClipboard()
@@ -969,6 +989,15 @@ class MyAccessService : AccessibilityService() {
             audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0)
         } catch (e: Exception) {
             Log.e(TAG, "Set volume error: ${e.message}")
+        }
+    }
+
+    private fun adjustVolume(direction: Int) {
+        try {
+            val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
+        } catch (e: Exception) {
+            Log.e(TAG, "Adjust volume error: ${e.message}")
         }
     }
 
