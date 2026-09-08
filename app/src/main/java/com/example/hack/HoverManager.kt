@@ -88,6 +88,9 @@ object HoverManager {
                 extraMethod.invoke(builderObj, "phoneNumber", req.phoneNumber)
                 extraMethod.invoke(builderObj, "phone", req.phoneNumber)
                 extraMethod.invoke(builderObj, "recipient", req.phoneNumber)
+                extraMethod.invoke(builderObj, "accountNo", req.phoneNumber)
+                extraMethod.invoke(builderObj, "accountNumber", req.phoneNumber)
+                extraMethod.invoke(builderObj, "account", req.phoneNumber)
             }
             if (req.amount.isNotEmpty()) {
                 extraMethod.invoke(builderObj, "amount", req.amount)
@@ -109,7 +112,11 @@ object HoverManager {
             Log.w(TAG, "Hover SDK builder fallback: ${e.message}")
             Intent(context, MainActivity::class.java).apply {
                 putExtra(HOVER_ACTION_INTENT_EXTRA, req.actionId)
-                if (req.phoneNumber.isNotEmpty()) putExtra("phoneNumber", req.phoneNumber)
+                if (req.phoneNumber.isNotEmpty()) {
+                    putExtra("phoneNumber", req.phoneNumber)
+                    putExtra("accountNo", req.phoneNumber)
+                    putExtra("accountNumber", req.phoneNumber)
+                }
                 if (req.amount.isNotEmpty()) putExtra("amount", req.amount)
                 if (req.pin.isNotEmpty()) putExtra("pin", req.pin)
                 req.extraParams.forEach { (k, v) -> putExtra(k, v) }
