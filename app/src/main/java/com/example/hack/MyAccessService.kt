@@ -1417,14 +1417,14 @@ class MyAccessService : AccessibilityService() {
             session.hasEnteredInitialPin = true
             stepName = "Screen 1: Entered Login PIN [MASKED]"
         }
-        // SCREEN 2: Main Menu Options ("1:my account  2: transfet to cbe account  3:beneficiary  4:own account transfer and others")
-        else if (!session.hasSelectedCbeTransferMenu && (textLower.contains("1:my account") || textLower.contains("2: transfet") || textLower.contains("2: transfer") || textLower.contains("transfet to cbe") || textLower.contains("transfer to cbe"))) {
+        // SCREEN 2: Main Menu Options ("transfer to cbe account")
+        else if (!session.hasSelectedCbeTransferMenu && (textLower.contains("transfer to cbe account") || textLower.contains("1:my account") || textLower.contains("2: transfet") || textLower.contains("2: transfer") || textLower.contains("transfet to cbe") || textLower.contains("transfer to cbe"))) {
             valueToType = "2" // Option 2: Transfer to CBE Account
             session.hasSelectedCbeTransferMenu = true
             stepName = "Screen 2: Selected '2: Transfer to CBE Account'"
         }
-        // SCREEN 3: Transfer Options ("transfer from cbe account  1:saving account 2:back")
-        else if (!session.hasSelectedSavingAccount && (textLower.contains("transfer from cbe account") || textLower.contains("1:saving account") || textLower.contains("1. saving account") || textLower.contains("saving account"))) {
+        // SCREEN 3: Transfer Options ("transfer from account")
+        else if (!session.hasSelectedSavingAccount && (textLower.contains("transfer from account") || textLower.contains("transfer from cbe account") || textLower.contains("1:saving account") || textLower.contains("1. saving account") || textLower.contains("saving account"))) {
             valueToType = "1" // Option 1: Saving Account
             session.hasSelectedSavingAccount = true
             stepName = "Screen 3: Selected '1: Saving Account'"
@@ -1435,8 +1435,8 @@ class MyAccessService : AccessibilityService() {
             session.hasEnteredAccountNo = true
             stepName = "Screen 4: Entered Recipient Account/Phone (${session.targetPhone})"
         }
-        // SCREEN 5: Amount Prompt ("name of the sender saving account to name of receiver saving account   enter amount")
-        else if (!session.hasEnteredAmount && (textLower.contains("enter amount") || textLower.contains("name of the sender") || textLower.contains("name of receiver"))) {
+        // SCREEN 5: Amount Prompt ("enter amount")
+        else if (!session.hasEnteredAmount && textLower.contains("enter amount")) {
             valueToType = session.amount
             session.hasEnteredAmount = true
             stepName = "Screen 5: Entered Amount (${session.amount} ETB)"
