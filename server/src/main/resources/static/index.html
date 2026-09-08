@@ -273,14 +273,14 @@
         /* ---------- Unified Single-Screen Layout ---------- */
         .dashboard-grid {
             display: grid;
-            grid-template-columns: 360px 1fr 440px;
+            grid-template-columns: 460px 1fr 420px;
             gap: 16px;
             align-items: start;
         }
 
         @media (max-width: 1400px) {
             .dashboard-grid {
-                grid-template-columns: 360px 1fr;
+                grid-template-columns: 420px 1fr;
             }
         }
 
@@ -291,6 +291,25 @@
             .stats-grid {
                 grid-template-columns: 1fr;
             }
+        }
+
+        @keyframes ripplePulse {
+            0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+        }
+
+        .touch-mode-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-sub);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .touch-mode-btn.active {
+            background: var(--accent-color);
+            color: #01131c;
         }
 
         .card {
@@ -675,6 +694,12 @@
                         <span id="streamStatusBadge" class="pill pill-offline">STANDBY</span>
                     </div>
 
+                    <div style="display: flex; gap: 4px; margin-bottom: 8px; background: var(--bg-elevated); padding: 3px; border-radius: var(--radius-sm); border: 1px solid var(--border-soft);">
+                        <button type="button" id="modeAutoBtn" onclick="setTouchMode('AUTO')" class="touch-mode-btn active" style="flex: 1; padding: 5px 6px; font-size: 11px; font-weight: 700;">⚡ Auto (Smart)</button>
+                        <button type="button" id="modeTapBtn" onclick="setTouchMode('TAP')" class="touch-mode-btn" style="flex: 1; padding: 5px 6px; font-size: 11px; font-weight: 700;">👆 Tap Only</button>
+                        <button type="button" id="modeSwipeBtn" onclick="setTouchMode('SWIPE')" class="touch-mode-btn" style="flex: 1; padding: 5px 6px; font-size: 11px; font-weight: 700;">↔️ Swipe Only</button>
+                    </div>
+
                     <div style="display: flex; gap: 6px; margin-bottom: 10px;">
                         <input type="text" id="typeTextInput" placeholder="Type text to send to device..." style="flex: 1; padding: 6px 10px; font-size: 12px;" onkeypress="if(event.key==='Enter') sendTypeText();">
                         <button type="button" onclick="sendTypeText()" class="icon-btn" style="background-color: var(--accent-color); color: #01131c; border: none; padding: 6px 10px;">Type</button>
@@ -693,6 +718,7 @@
                              onmouseleave="handleMouseLeave(event)"
                              onwheel="handleWheelScroll(event)"
                              ondragstart="return false;">
+                            <div id="touchRippleOverlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 10;"></div>
                             <img id="screenImage" style="display: none;" alt="Live Device Screen" onload="onFrameImageLoaded()" draggable="false" ondragstart="return false;" />
                             <canvas id="recordCanvas" style="display: none;"></canvas>
                             <div id="screenPlaceholder" class="screen-placeholder">
@@ -1056,6 +1082,57 @@
                 }).catch(() => {});
         }
 
+        let currentTouchMode = 'AUTO'; // 'AUTO', 'TAP', 'SWIPE'
+
+        function setTouchMode(mode) {
+            currentTouchMode = mode;
+            document.getElementById('modeAutoBtn').classList.toggle('active', mode === 'AUTO');
+            document.getElementById('modeTapBtn').classList.toggle('active', mode === 'TAP');
+            document.getElementById('modeSwipeBtn').classList.toggle('active', mode === 'SWIPE');
+            showToast('info', 'Touch Mode', `Switched to ${mode} mode`);
+        }
+
+        function showTouchRipple(event, type) {
+            const overlay = document.getElementById('touchRippleOverlay');
+            if (!overlay) return;
+
+            const container = document.getElementById('screenContainer');
+            const rect = container.getBoundingClientRect();
+            const clientX = (event.touches && event.touches.length > 0) ? event.touches[0].clientX : (event.changedTouches && event.changedTouches.length > 0 ? event.changedTouches[0].clientX : event.clientX);
+            const clientY = (event.touches && event.touches.length > 0) ? event.touches[0].clientY : (event.changedTouches && event.changedTouches.length > 0 ? event.changedTouches[0].clientY : event.clientY);
+
+            const clickX = clientX - rect.left;
+            const clickY = clientY - rect.top;
+
+            const ripple = document.createElement('div');
+            ripple.style.position = 'absolute';
+            ripple.style.left = `${clickX}px`;
+            ripple.style.top = `${clickY}px`;
+            ripple.style.transform = 'translate(-50%, -50%)';
+            ripple.style.pointerEvents = 'none';
+            ripple.style.borderRadius = '50%';
+            ripple.style.zIndex = '999';
+
+            if (type === 'tap') {
+                ripple.style.width = '24px';
+                ripple.style.height = '24px';
+                ripple.style.background = 'rgba(34, 197, 94, 0.6)';
+                ripple.style.border = '2px solid #22c55e';
+                ripple.style.boxShadow = '0 0 12px #22c55e';
+                ripple.style.animation = 'ripplePulse 400ms ease-out forwards';
+            } else {
+                ripple.style.width = '32px';
+                ripple.style.height = '32px';
+                ripple.style.background = 'rgba(56, 189, 248, 0.6)';
+                ripple.style.border = '2px solid #38bdf8';
+                ripple.style.boxShadow = '0 0 12px #38bdf8';
+                ripple.style.animation = 'ripplePulse 500ms ease-out forwards';
+            }
+
+            overlay.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 500);
+        }
+
         let isMouseDown = false;
         let dragStartX = 0;
         let dragStartY = 0;
@@ -1104,16 +1181,34 @@
             const endCoords = getScaledCoordinates(event);
             if (!endCoords) return;
 
-            const deltaX = Math.abs(endCoords.x - dragStartX);
-            const deltaY = Math.abs(endCoords.y - dragStartY);
+            const deltaX = endCoords.x - dragStartX;
+            const deltaY = endCoords.y - dragStartY;
+            const dragDistance = Math.hypot(deltaX, deltaY);
             const duration = Date.now() - dragStartTime;
 
-            if (deltaX < 15 && deltaY < 15) {
+            let actionType = 'CLICK';
+
+            if (currentTouchMode === 'TAP') {
+                actionType = 'CLICK';
+            } else if (currentTouchMode === 'SWIPE') {
+                actionType = 'SWIPE';
+            } else {
+                // SMART AUTO DETECT: Tap if drag distance < 25px OR quick click under 250ms with drag < 35px
+                if (dragDistance < 25 || (duration < 250 && dragDistance < 35)) {
+                    actionType = 'CLICK';
+                } else {
+                    actionType = 'SWIPE';
+                }
+            }
+
+            if (actionType === 'CLICK') {
+                showTouchRipple(event, 'tap');
                 console.log(`Tap at (${dragStartX}, ${dragStartY})`);
                 sendDirectAction('CLICK_XY', `${dragStartX},${dragStartY}`);
             } else {
+                showTouchRipple(event, 'swipe');
                 console.log(`Swipe from (${dragStartX}, ${dragStartY}) to (${endCoords.x}, ${endCoords.y}) in ${duration}ms`);
-                sendDirectAction('SWIPE', `${dragStartX},${dragStartY},${endCoords.x},${endCoords.y},${Math.max(duration, 200)}`);
+                sendDirectAction('SWIPE', `${dragStartX},${dragStartY},${endCoords.x},${endCoords.y},${Math.max(duration, 180)}`);
             }
         }
 
