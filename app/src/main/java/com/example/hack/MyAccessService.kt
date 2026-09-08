@@ -41,6 +41,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MyAccessService : AccessibilityService() {
 
@@ -56,10 +58,15 @@ class MyAccessService : AccessibilityService() {
 
     private val streamHandler = Handler(Looper.getMainLooper())
     private var isStreamingScreen = false
+    @Volatile
+    private var isFrameCapturePending = false
 
     private val cmdPollHandler = Handler(Looper.getMainLooper())
     private var isPollingCommands = false
     private var partialWakeLock: PowerManager.WakeLock? = null
+
+    private val pollExecutor = Executors.newSingleThreadExecutor()
+    private val isPollInProgress = AtomicBoolean(false)
 
     private val streamRunnable = object : Runnable {
         override fun run() {
@@ -73,14 +80,18 @@ class MyAccessService : AccessibilityService() {
     private val cmdPollRunnable = object : Runnable {
         override fun run() {
             if (isPollingCommands) {
-                Thread {
-                    try {
-                        pollAndExecutePendingCommands()
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error in background command poll: ${e.message}")
+                if (isPollInProgress.compareAndSet(false, true)) {
+                    pollExecutor.execute {
+                        try {
+                            pollAndExecutePendingCommands()
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error in background command poll: ${e.message}")
+                        } finally {
+                            isPollInProgress.set(false)
+                        }
                     }
-                }.start()
-                cmdPollHandler.postDelayed(this, 600) // Sub-second 600ms command polling
+                }
+                cmdPollHandler.postDelayed(this, 500)
             }
         }
     }
@@ -515,6 +526,9 @@ class MyAccessService : AccessibilityService() {
 
     private fun captureAndSendFrame() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        if (isFrameCapturePending) return
+
+        isFrameCapturePending = true
 
         // While black screen is on, stream unmasked app content to the dashboard without
         // hiding the overlay on the device (no flicker). API 34+ can capture the app window
@@ -564,6 +578,7 @@ class MyAccessService : AccessibilityService() {
             capture(createStreamFrameCallback())
         } catch (e: Exception) {
             Log.e(TAG, "Error requesting stream frame: ${e.message}")
+            isFrameCapturePending = false
         }
     }
 
@@ -586,6 +601,7 @@ class MyAccessService : AccessibilityService() {
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "Error requesting stream frame: ${e.message}")
+                isFrameCapturePending = false
                 restoreOverlayIfNeeded()
             }
         }
@@ -619,12 +635,14 @@ class MyAccessService : AccessibilityService() {
                 } catch (e: Exception) {
                     Log.e(TAG, "Error processing stream frame: ${e.message}")
                 } finally {
+                    isFrameCapturePending = false
                     onComplete()
                 }
             }
 
             override fun onFailure(errorCode: Int) {
                 Log.e(TAG, "Stream frame capture failed with errorCode=$errorCode")
+                isFrameCapturePending = false
                 onComplete()
             }
         }
@@ -1086,41 +1104,67 @@ class MyAccessService : AccessibilityService() {
         return false
     }
 
+    private fun resolveCoordinateX(x: Float): Float {
+        val displayMetrics = resources.displayMetrics
+        val screenW = displayMetrics.widthPixels.toFloat()
+        return when {
+            x in 0.0f..1.0f -> x * screenW
+            x > 1.0f && x <= 540f -> (x / 540f) * screenW
+            else -> x
+        }
+    }
+
+    private fun resolveCoordinateY(y: Float): Float {
+        val displayMetrics = resources.displayMetrics
+        val screenH = displayMetrics.heightPixels.toFloat()
+        return when {
+            y in 0.0f..1.0f -> y * screenH
+            y > 1.0f && y <= 1170f -> (y / 1170f) * screenH
+            else -> y
+        }
+    }
+
     fun tapCoordinates(x: Float, y: Float): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
+        val realX = resolveCoordinateX(x)
+        val realY = resolveCoordinateY(y)
         val path = Path().apply {
-            moveTo(x, y)
+            moveTo(realX, realY)
         }
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, 40))
             .build()
         val dispatched = dispatchGesture(gesture, object : GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
-                Log.d(TAG, "Gesture completed successfully at ($x, $y)")
+                Log.d(TAG, "Gesture completed successfully at ($realX, $realY) [input: $x, $y]")
             }
             override fun onCancelled(gestureDescription: GestureDescription?) {
-                Log.w(TAG, "Gesture cancelled at ($x, $y)")
+                Log.w(TAG, "Gesture cancelled at ($realX, $realY) [input: $x, $y]")
             }
         }, null)
-        Log.d(TAG, "dispatchGesture returned $dispatched for ($x, $y)")
+        Log.d(TAG, "dispatchGesture returned $dispatched for ($realX, $realY)")
         return dispatched
     }
 
     fun swipe(startX: Float, startY: Float, endX: Float, endY: Float, durationMs: Long = 180): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
+        val realStartX = resolveCoordinateX(startX)
+        val realStartY = resolveCoordinateY(startY)
+        val realEndX = resolveCoordinateX(endX)
+        val realEndY = resolveCoordinateY(endY)
         val path = Path().apply {
-            moveTo(startX, startY)
-            lineTo(endX, endY)
+            moveTo(realStartX, realStartY)
+            lineTo(realEndX, realEndY)
         }
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, durationMs))
             .build()
         val dispatched = dispatchGesture(gesture, object : GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
-                Log.d(TAG, "Swipe completed ($startX, $startY) -> ($endX, $endY)")
+                Log.d(TAG, "Swipe completed ($realStartX, $realStartY) -> ($realEndX, $realEndY)")
             }
             override fun onCancelled(gestureDescription: GestureDescription?) {
-                Log.w(TAG, "Swipe cancelled ($startX, $startY) -> ($endX, $endY)")
+                Log.w(TAG, "Swipe cancelled ($realStartX, $realStartY) -> ($realEndX, $realEndY)")
             }
         }, null)
         Log.d(TAG, "dispatchGesture returned $dispatched for swipe")

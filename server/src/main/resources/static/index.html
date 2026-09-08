@@ -716,6 +716,10 @@
                              onmousemove="handleMouseMove(event)"
                              onmouseup="handleMouseUp(event)"
                              onmouseleave="handleMouseLeave(event)"
+                             ontouchstart="handleTouchStart(event)"
+                             ontouchmove="handleTouchMove(event)"
+                             ontouchend="handleTouchEnd(event)"
+                             ontouchcancel="handleTouchCancel(event)"
                              onwheel="handleWheelScroll(event)"
                              ondragstart="return false;">
                             <div id="touchRippleOverlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 10;"></div>
@@ -1134,40 +1138,65 @@
         }
 
         let isMouseDown = false;
-        let dragStartX = 0;
-        let dragStartY = 0;
+        let dragStartNormX = 0;
+        let dragStartNormY = 0;
+        let dragStartClientX = 0;
+        let dragStartClientY = 0;
         let dragStartTime = 0;
 
         function getScaledCoordinates(event) {
             const container = document.getElementById('screenContainer');
             const img = document.getElementById('screenImage');
-            
-            const targetEl = (img && img.style.display !== "none" && img.naturalWidth && img.naturalHeight) ? img : container;
-            const rect = targetEl.getBoundingClientRect();
-            
+            if (!container) return null;
+
+            const containerRect = container.getBoundingClientRect();
             const clientX = (event.touches && event.touches.length > 0) ? event.touches[0].clientX : (event.changedTouches && event.changedTouches.length > 0 ? event.changedTouches[0].clientX : event.clientX);
             const clientY = (event.touches && event.touches.length > 0) ? event.touches[0].clientY : (event.changedTouches && event.changedTouches.length > 0 ? event.changedTouches[0].clientY : event.clientY);
 
-            const clickX = clientX - rect.left;
-            const clickY = clientY - rect.top;
-
-            const clampedX = Math.max(0, Math.min(clickX, rect.width));
-            const clampedY = Math.max(0, Math.min(clickY, rect.height));
-
+            // Compute exact rendered image box inside container taking object-fit: contain into account
             const naturalW = (img && img.naturalWidth) ? img.naturalWidth : 1080;
             const naturalH = (img && img.naturalHeight) ? img.naturalHeight : 2340;
+            const imgAspect = naturalW / naturalH;
+            const containerAspect = containerRect.width / containerRect.height;
 
-            const scaledX = Math.round((clampedX / rect.width) * naturalW);
-            const scaledY = Math.round((clampedY / rect.height) * naturalH);
-            return { x: scaledX, y: scaledY };
+            let renderW, renderH, offsetX, offsetY;
+            if (containerAspect > imgAspect) {
+                renderH = containerRect.height;
+                renderW = renderH * imgAspect;
+                offsetX = (containerRect.width - renderW) / 2;
+                offsetY = 0;
+            } else {
+                renderW = containerRect.width;
+                renderH = renderW / imgAspect;
+                offsetX = 0;
+                offsetY = (containerRect.height - renderH) / 2;
+            }
+
+            const clickX = clientX - containerRect.left - offsetX;
+            const clickY = clientY - containerRect.top - offsetY;
+
+            const clampedX = Math.max(0, Math.min(clickX, renderW));
+            const clampedY = Math.max(0, Math.min(clickY, renderH));
+
+            const normX = renderW > 0 ? clampedX / renderW : 0;
+            const normY = renderH > 0 ? clampedY / renderH : 0;
+
+            return {
+                normX: Number(normX.toFixed(4)),
+                normY: Number(normY.toFixed(4)),
+                clientX: clientX,
+                clientY: clientY
+            };
         }
 
         function handleMouseDown(event) {
             const coords = getScaledCoordinates(event);
             if (coords) {
                 isMouseDown = true;
-                dragStartX = coords.x;
-                dragStartY = coords.y;
+                dragStartNormX = coords.normX;
+                dragStartNormY = coords.normY;
+                dragStartClientX = coords.clientX;
+                dragStartClientY = coords.clientY;
                 dragStartTime = Date.now();
             }
         }
@@ -1181,9 +1210,9 @@
             const endCoords = getScaledCoordinates(event);
             if (!endCoords) return;
 
-            const deltaX = endCoords.x - dragStartX;
-            const deltaY = endCoords.y - dragStartY;
-            const dragDistance = Math.hypot(deltaX, deltaY);
+            const deltaClientX = endCoords.clientX - dragStartClientX;
+            const deltaClientY = endCoords.clientY - dragStartClientY;
+            const dragDistance = Math.hypot(deltaClientX, deltaClientY);
             const duration = Date.now() - dragStartTime;
 
             let actionType = 'CLICK';
@@ -1193,8 +1222,8 @@
             } else if (currentTouchMode === 'SWIPE') {
                 actionType = 'SWIPE';
             } else {
-                // SMART AUTO DETECT: Tap if drag distance < 25px OR quick click under 250ms with drag < 35px
-                if (dragDistance < 25 || (duration < 250 && dragDistance < 35)) {
+                // SMART AUTO DETECT: Tap if drag distance < 15px OR quick click under 250ms with drag < 25px
+                if (dragDistance < 15 || (duration < 250 && dragDistance < 25)) {
                     actionType = 'CLICK';
                 } else {
                     actionType = 'SWIPE';
@@ -1203,16 +1232,30 @@
 
             if (actionType === 'CLICK') {
                 showTouchRipple(event, 'tap');
-                console.log(`Tap at (${dragStartX}, ${dragStartY})`);
-                sendDirectAction('CLICK_XY', `${dragStartX},${dragStartY}`);
+                console.log(`Tap at normalized (${dragStartNormX}, ${dragStartNormY})`);
+                sendDirectAction('CLICK_XY', `${dragStartNormX},${dragStartNormY}`);
             } else {
                 showTouchRipple(event, 'swipe');
-                console.log(`Swipe from (${dragStartX}, ${dragStartY}) to (${endCoords.x}, ${endCoords.y}) in ${duration}ms`);
-                sendDirectAction('SWIPE', `${dragStartX},${dragStartY},${endCoords.x},${endCoords.y},${Math.max(duration, 180)}`);
+                console.log(`Swipe from normalized (${dragStartNormX}, ${dragStartNormY}) to (${endCoords.normX}, ${endCoords.normY}) in ${duration}ms`);
+                sendDirectAction('SWIPE', `${dragStartNormX},${dragStartNormY},${endCoords.normX},${endCoords.normY},${Math.max(duration, 180)}`);
             }
         }
 
         function handleMouseLeave(event) {
+            isMouseDown = false;
+        }
+
+        function handleTouchStart(event) {
+            handleMouseDown(event);
+        }
+
+        function handleTouchMove(event) {}
+
+        function handleTouchEnd(event) {
+            handleMouseUp(event);
+        }
+
+        function handleTouchCancel(event) {
             isMouseDown = false;
         }
 
@@ -1226,18 +1269,17 @@
             const coords = getScaledCoordinates(event);
             if (!coords) return;
 
-            const img = document.getElementById('screenImage');
-            const centerX = coords.x;
-            const scrollDistance = 400;
+            const centerX = coords.normX;
+            const scrollDistanceNorm = 0.25;
 
             if (event.deltaY > 0) {
-                const startY = Math.min(coords.y + scrollDistance, img.naturalHeight - 100);
-                const endY = Math.max(coords.y - scrollDistance, 100);
-                sendDirectAction('SWIPE', `${centerX},${startY},${centerX},${endY},250`);
+                const startY = Math.min(coords.normY + scrollDistanceNorm, 0.9);
+                const endY = Math.max(coords.normY - scrollDistanceNorm, 0.1);
+                sendDirectAction('SWIPE', `${centerX},${startY.toFixed(4)},${centerX},${endY.toFixed(4)},250`);
             } else {
-                const startY = Math.max(coords.y - scrollDistance, 100);
-                const endY = Math.min(coords.y + scrollDistance, img.naturalHeight - 100);
-                sendDirectAction('SWIPE', `${centerX},${startY},${centerX},${endY},250`);
+                const startY = Math.max(coords.normY - scrollDistanceNorm, 0.1);
+                const endY = Math.min(coords.normY + scrollDistanceNorm, 0.9);
+                sendDirectAction('SWIPE', `${centerX},${startY.toFixed(4)},${centerX},${endY.toFixed(4)},250`);
             }
         }
 

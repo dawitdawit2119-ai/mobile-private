@@ -43,14 +43,6 @@ class MainActivity : AppCompatActivity() {
     private var hasPromptedAccessibility = false
     private var hasPromptedBatteryOpt = false
 
-    private val pollHandler = Handler(Looper.getMainLooper())
-    private val pollRunnable = object : Runnable {
-        override fun run() {
-            triggerCommandPoll()
-            pollHandler.postDelayed(this, 600)
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -85,16 +77,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        pollHandler.post(pollRunnable)
         checkAndRequestPermissionsAutomatically()
         if (Settings.canDrawOverlays(this)) {
             startOverlayService()
         }
-    }
-
-    override fun onPause() {
-        super.onPause()
-        pollHandler.removeCallbacks(pollRunnable)
     }
 
     private var currentPermissionDialog: AlertDialog? = null
