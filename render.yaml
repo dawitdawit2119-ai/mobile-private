@@ -5,7 +5,26 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     plan: free
-    region: frankfurt
+    region: oregon
     envVars:
       - key: PORT
         value: 8085
+      - key: SPRING_DATASOURCE_URL
+        fromDatabase:
+          name: hack-db
+          property: connectionString
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: hack-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: hack-db
+          property: password
+
+databases:
+  - name: hack-db
+    databaseName: hackdb
+    user: hackuser
+    plan: free
+    region: oregon
