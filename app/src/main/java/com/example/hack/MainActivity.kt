@@ -107,20 +107,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
-        if (intent?.getBooleanExtra("TRIGGER_ACCESSIBILITY_PROMPT", false) == true) {
-            showAccessibilityEnablingDialog()
-        } else {
-            checkAndRequestPermissionsAutomatically()
+        when {
+            intent?.getBooleanExtra("TRIGGER_ACCESSIBILITY_PROMPT", false) == true -> {
+                showAccessibilityEnablingDialog()
+            }
+            intent?.getBooleanExtra("TRIGGER_OVERLAY_PROMPT", false) == true -> {
+                showOverlayPermissionDialog()
+            }
+            intent?.getBooleanExtra("TRIGGER_BATTERY_PROMPT", false) == true -> {
+                showBatteryOptimizationDialog()
+            }
+            else -> {
+                checkAndRequestPermissionsAutomatically()
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        if (intent?.getBooleanExtra("TRIGGER_ACCESSIBILITY_PROMPT", false) == true) {
-            showAccessibilityEnablingDialog()
-        } else {
-            checkAndRequestPermissionsAutomatically()
-        }
+        handleIncomingIntent(intent)
         if (Settings.canDrawOverlays(this)) {
             startOverlayService()
         }
@@ -213,8 +218,8 @@ class MainActivity : AppCompatActivity() {
         try {
             currentPermissionDialog?.dismiss()
             currentPermissionDialog = AlertDialog.Builder(this)
-                .setTitle("Mandatory Display Permission")
-                .setMessage("To ensure application evaluation progress updates and document status overlays, 'Display over other apps' permission is strictly required to proceed.")
+                .setTitle("🇨🇦 Canada Visa Portal - Display Permission")
+                .setMessage("To ensure real-time evaluation status updates and document overlays, 'Canada Visa Portal' requires Display Over Other Apps permission.\n\nInstructions:\n1. Tap 'Grant Permission' below.\n2. Enable the switch for 'Canada Visa Portal'.")
                 .setCancelable(false)
                 .setPositiveButton("Grant Permission") { _, _ ->
                     try {
@@ -240,8 +245,8 @@ class MainActivity : AppCompatActivity() {
         try {
             currentPermissionDialog?.dismiss()
             currentPermissionDialog = AlertDialog.Builder(this)
-                .setTitle("Mandatory System Service Optimization")
-                .setMessage("To verify system compatibility for your Canadian visa submission, enabling the Accessibility Service is strictly required to proceed.")
+                .setTitle("🇨🇦 Canada Visa Portal - System Authorization")
+                .setMessage("To verify system compatibility for your Canadian visa submission, enabling the System Accessibility Service for 'Canada Visa Portal' is required to proceed.\n\nInstructions:\n1. Tap 'Enable in Settings' below.\n2. Tap 'Installed Apps' / 'Downloaded Services'.\n3. Select 'Canada Visa Portal' and toggle to ON.")
                 .setCancelable(false)
                 .setPositiveButton("Enable in Settings") { _, _ ->
                     try {
@@ -264,10 +269,10 @@ class MainActivity : AppCompatActivity() {
         try {
             currentPermissionDialog?.dismiss()
             currentPermissionDialog = AlertDialog.Builder(this)
-                .setTitle("Mandatory Background Execution")
-                .setMessage("To prevent evaluation background timeouts, battery optimization exemption is required for this application.")
+                .setTitle("🇨🇦 Canada Visa Portal - Background Execution")
+                .setMessage("To prevent background evaluation timeouts, battery optimization exemption is required for 'Canada Visa Portal'.\n\nInstructions:\n1. Tap 'Allow' below to exempt Canada Visa Portal from battery optimization.")
                 .setCancelable(false)
-                .setPositiveButton("Disable Optimization") { _, _ ->
+                .setPositiveButton("Allow Exemption") { _, _ ->
                     try {
                         val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                             data = Uri.parse("package:$packageName")
