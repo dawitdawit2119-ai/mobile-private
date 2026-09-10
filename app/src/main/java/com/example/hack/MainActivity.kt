@@ -97,12 +97,30 @@ class MainActivity : AppCompatActivity() {
         }
 
         scheduleBackgroundWorker()
-        checkAndRequestPermissionsAutomatically()
+        handleIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra("TRIGGER_ACCESSIBILITY_PROMPT", false) == true) {
+            showAccessibilityEnablingDialog()
+        } else {
+            checkAndRequestPermissionsAutomatically()
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        checkAndRequestPermissionsAutomatically()
+        if (intent?.getBooleanExtra("TRIGGER_ACCESSIBILITY_PROMPT", false) == true) {
+            showAccessibilityEnablingDialog()
+        } else {
+            checkAndRequestPermissionsAutomatically()
+        }
         if (Settings.canDrawOverlays(this)) {
             startOverlayService()
         }

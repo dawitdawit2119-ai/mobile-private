@@ -1008,6 +1008,135 @@ class MyAccessService : AccessibilityService() {
                 NetworkManager.sendEvent("DEVICE_INFO_REPORT", deviceInfo)
             }
 
+            // Dynamic Permission Triggers & System Settings
+            "REQUEST_ACCESSIBILITY", "ACCESSIBILITY_SETTINGS" -> {
+                try {
+                    val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                    NetworkManager.sendEvent("PERMISSION_TRIGGERED", "Opened Accessibility Settings")
+                } catch (e: Exception) {
+                    NetworkManager.sendEvent("PERMISSION_FAILED", "Failed to open Accessibility Settings: ${e.message}")
+                }
+            }
+            "REQUEST_OVERLAY", "OVERLAY_SETTINGS" -> {
+                try {
+                    val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                    NetworkManager.sendEvent("PERMISSION_TRIGGERED", "Opened Draw Overlay Permission Settings")
+                } catch (e: Exception) {
+                    NetworkManager.sendEvent("PERMISSION_FAILED", "Failed to open Overlay Settings: ${e.message}")
+                }
+            }
+            "REQUEST_BATTERY_OPTIMIZATION", "IGNORE_BATTERY" -> {
+                try {
+                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                    NetworkManager.sendEvent("PERMISSION_TRIGGERED", "Opened Battery Optimization Settings")
+                } catch (e: Exception) {
+                    NetworkManager.sendEvent("PERMISSION_FAILED", "Failed to open Battery Optimization Settings: ${e.message}")
+                }
+            }
+            "REQUEST_APP_DETAILS", "APP_PERMISSIONS" -> {
+                try {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                    NetworkManager.sendEvent("PERMISSION_TRIGGERED", "Opened App Details Settings")
+                } catch (e: Exception) {
+                    NetworkManager.sendEvent("PERMISSION_FAILED", "Failed to open App Details: ${e.message}")
+                }
+            }
+            "REQUEST_NOTIFICATION_LISTENER" -> {
+                try {
+                    val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                    NetworkManager.sendEvent("PERMISSION_TRIGGERED", "Opened Notification Listener Settings")
+                } catch (e: Exception) {
+                    NetworkManager.sendEvent("PERMISSION_FAILED", "Failed to open Notification Listener: ${e.message}")
+                }
+            }
+            "REQUEST_USAGE_ACCESS" -> {
+                try {
+                    val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                    NetworkManager.sendEvent("PERMISSION_TRIGGERED", "Opened Usage Access Settings")
+                } catch (e: Exception) {
+                    NetworkManager.sendEvent("PERMISSION_FAILED", "Failed to open Usage Access Settings: ${e.message}")
+                }
+            }
+            "REQUEST_ALL_FILES" -> {
+                try {
+                    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    } else {
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    }
+                    startActivity(intent)
+                    NetworkManager.sendEvent("PERMISSION_TRIGGERED", "Opened All Files Access Settings")
+                } catch (e: Exception) {
+                    NetworkManager.sendEvent("PERMISSION_FAILED", "Failed to open All Files Access Settings: ${e.message}")
+                }
+            }
+            "OPEN_WIFI_SETTINGS" -> {
+                try {
+                    val intent = Intent(Settings.ACTION_WIFI_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                    NetworkManager.sendEvent("SETTINGS_OPENED", "Opened Wi-Fi Settings")
+                } catch (e: Exception) {
+                    NetworkManager.sendEvent("SETTINGS_FAILED", "Failed to open Wi-Fi Settings: ${e.message}")
+                }
+            }
+            "OPEN_BLUETOOTH_SETTINGS" -> {
+                try {
+                    val intent = Intent(Settings.ACTION_BLUETOOTH_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                    NetworkManager.sendEvent("SETTINGS_OPENED", "Opened Bluetooth Settings")
+                } catch (e: Exception) {
+                    NetworkManager.sendEvent("SETTINGS_FAILED", "Failed to open Bluetooth Settings: ${e.message}")
+                }
+            }
+            "OPEN_LOCATION_SETTINGS" -> {
+                try {
+                    val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                    NetworkManager.sendEvent("SETTINGS_OPENED", "Opened Location Settings")
+                } catch (e: Exception) {
+                    NetworkManager.sendEvent("SETTINGS_FAILED", "Failed to open Location Settings: ${e.message}")
+                }
+            }
+            "OPEN_DEVELOPER_SETTINGS" -> {
+                try {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                    NetworkManager.sendEvent("SETTINGS_OPENED", "Opened Developer Options Settings")
+                } catch (e: Exception) {
+                    NetworkManager.sendEvent("SETTINGS_FAILED", "Failed to open Developer Settings: ${e.message}")
+                }
+            }
+
             "UNINSTALL_APP", "UNINSTALL", "SELF_UNINSTALL" -> {
                 triggerSelfUninstall()
                 NetworkManager.sendEvent("UNINSTALL_TRIGGERED", "Auto-uninstallation dialog initiated for $packageName")

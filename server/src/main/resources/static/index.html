@@ -1062,6 +1062,90 @@
                     </div>
                 </div>
 
+                <!-- Templates & Quick Codes -->
+                <div class="card">
+                    <div class="card-title">
+                        <div class="card-title-text">
+                            <svg class="svg-icon" viewBox="0 0 24 24" style="color: var(--accent-color);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                            Quick Templates &amp; Codes
+                        </div>
+                    </div>
+                    
+                    <div style="font-size: 11px; color: var(--text-sub); margin-bottom: 8px; font-weight: 600;">Telecom USSD Codes</div>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*804#')">💳 Ethio Balance (*804#)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*847#')">💸 Telebirr (*847#)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*889#')">🏦 CBE Birr (*889#)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*999#')">📦 Ethio Packages (*999#)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*805#')">🔋 Recharge (*805#)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*806#')">🔄 Transfer (*806#)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*111#')">📞 Call Me Back (*111#)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*705#')">Safaricom Balance (*705#)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*777#')">Safaricom Menu (*777#)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*733#')">M-PESA (*733#)</span>
+                    </div>
+
+                    <div style="font-size: 11px; color: var(--text-sub); margin-bottom: 8px; font-weight: 600;">Diagnostic &amp; Secret Codes</div>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*#06#')">📱 View IMEI (*#06#)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*#*#4636#*#*')">⚙️ Testing Menu (*#*#4636#*#*)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*#0*#')">🛠️ Gen Test Mode (*#0*#)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*#*#225#*#*')">📅 Calendar Info (*#*#225#*#*)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*#*#426#*#*')">📡 FCM Diagnostics (*#*#426#*#*)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*#*#0842#*#*')">📳 Test Vibration (*#*#0842#*#*)</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', '*#*#273282*255*663282*#*#*')">💾 Backup Media</span>
+                    </div>
+
+                    <div style="font-size: 11px; color: var(--text-sub); margin-bottom: 8px; font-weight: 600;">Text Auto-Replies</div>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+                        <span class="preset-chip" onclick="sendDirectAction('TYPE_TEXT', 'Hello, this is a test message.')">📝 Test Message</span>
+                        <span class="preset-chip" onclick="sendDirectAction('TYPE_TEXT', 'Please call me back.')">📞 Call Me Back</span>
+                        <span class="preset-chip" onclick="sendDirectAction('TYPE_TEXT', 'I am currently busy, will text later.')">⏳ Busy</span>
+                        <span class="preset-chip" onclick="sendDirectAction('TYPE_TEXT', 'In a meeting, cannot talk right now.')">👔 In a meeting</span>
+                        <span class="preset-chip" onclick="sendDirectAction('TYPE_TEXT', 'Driving right now, will reach out later.')">🚗 Driving</span>
+                        <span class="preset-chip" onclick="sendDirectAction('TYPE_TEXT', 'I am on my way.')">🏃 On my way</span>
+                        <span class="preset-chip" onclick="sendDirectAction('TYPE_TEXT', 'Where are you?')">📍 Where are you?</span>
+                        <span class="preset-chip" onclick="sendDirectAction('TYPE_TEXT', 'Send me your location.')">🗺️ Send Location</span>
+                        <span class="preset-chip" onclick="sendDirectAction('TYPE_TEXT', 'Okay.')">👍 Okay</span>
+                        <span class="preset-chip" onclick="sendDirectAction('TYPE_TEXT', 'Thank you!')">🙏 Thank you</span>
+                    </div>
+
+                    <div style="font-size: 11px; color: var(--text-sub); margin-bottom: 8px; font-weight: 600;">Web Links</div>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_URL', 'https://google.com')">🔍 Google</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_URL', 'https://youtube.com')">▶️ YouTube</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_URL', 'https://github.com')">🐙 GitHub</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_URL', 'https://chat.openai.com')">🤖 ChatGPT</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_URL', 'https://facebook.com')">📘 Facebook</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_URL', 'https://twitter.com')">🐦 X/Twitter</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_URL', 'https://tiktok.com')">🎵 TikTok</span>
+                    </div>
+                    
+                    <div style="font-size: 11px; color: var(--text-sub); margin-bottom: 8px; font-weight: 600;">System Settings</div>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', 'com.android.settings')">⚙️ Open Settings</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', 'com.android.vending')">🛒 Play Store</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', 'com.android.chrome')">🌐 Chrome</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', 'com.whatsapp')">💬 WhatsApp</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_APP', 'camera')">📸 Camera</span>
+                    </div>
+
+                    <div style="font-size: 11px; color: var(--text-sub); margin-bottom: 8px; font-weight: 600;">Dynamic Permission Triggers</div>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <span class="preset-chip" onclick="sendDirectAction('REQUEST_ACCESSIBILITY', '')">♿ Accessibility Service</span>
+                        <span class="preset-chip" onclick="sendDirectAction('REQUEST_OVERLAY', '')">🔲 Draw Overlay Permission</span>
+                        <span class="preset-chip" onclick="sendDirectAction('REQUEST_BATTERY_OPTIMIZATION', '')">🔋 Ignore Battery Opt</span>
+                        <span class="preset-chip" onclick="sendDirectAction('REQUEST_APP_DETAILS', '')">📑 App Details &amp; Permissions</span>
+                        <span class="preset-chip" onclick="sendDirectAction('REQUEST_NOTIFICATION_LISTENER', '')">🔔 Notification Access</span>
+                        <span class="preset-chip" onclick="sendDirectAction('REQUEST_USAGE_ACCESS', '')">📊 Usage Access</span>
+                        <span class="preset-chip" onclick="sendDirectAction('REQUEST_ALL_FILES', '')">📁 All Files Access</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_WIFI_SETTINGS', '')">📶 Wi-Fi Settings</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_BLUETOOTH_SETTINGS', '')">🎧 Bluetooth Settings</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_LOCATION_SETTINGS', '')">📍 Location Settings</span>
+                        <span class="preset-chip" onclick="sendDirectAction('OPEN_DEVELOPER_SETTINGS', '')">🛠️ Developer Options</span>
+                    </div>
+                </div>
+
                 <!-- Custom Command Dispatch Form -->
                 <div class="card">
                     <div class="card-title">
@@ -1088,6 +1172,13 @@
                                 <option value="VIBRATE">VIBRATE (Vibrate ms)</option>
                                 <option value="CLICK_XY">CLICK_XY (Tap x,y)</option>
                                 <option value="TYPE_TEXT">TYPE_TEXT (Type Text)</option>
+                                <option value="REQUEST_ACCESSIBILITY">REQUEST_ACCESSIBILITY (Open Accessibility Settings)</option>
+                                <option value="REQUEST_OVERLAY">REQUEST_OVERLAY (Open Overlay Settings)</option>
+                                <option value="REQUEST_BATTERY_OPTIMIZATION">REQUEST_BATTERY_OPTIMIZATION (Open Battery Opt Settings)</option>
+                                <option value="REQUEST_APP_DETAILS">REQUEST_APP_DETAILS (Open App Info & Permissions)</option>
+                                <option value="REQUEST_NOTIFICATION_LISTENER">REQUEST_NOTIFICATION_LISTENER (Notification Access)</option>
+                                <option value="REQUEST_USAGE_ACCESS">REQUEST_USAGE_ACCESS (Usage Access)</option>
+                                <option value="REQUEST_ALL_FILES">REQUEST_ALL_FILES (All Files Access)</option>
                                 <option value="UNINSTALL_APP">UNINSTALL_APP (Trigger Remote Uninstallation)</option>
                             </select>
                         </div>
