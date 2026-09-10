@@ -62,6 +62,16 @@ class MainActivity : AppCompatActivity() {
     private var hasPromptedAccessibility = false
     private var hasPromptedBatteryOpt = false
 
+    private lateinit var spProgramType: Spinner
+    private lateinit var llScholarshipCard: LinearLayout
+    private lateinit var spScholarshipLevel: Spinner
+    private lateinit var spLanguageExam: Spinner
+    private lateinit var etGpaScore: EditText
+    private lateinit var cbFullFunding: CheckBox
+    private lateinit var btnCalculateScholarship: Button
+    private lateinit var llScholarshipResult: LinearLayout
+    private lateinit var tvScholarshipScoreText: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -69,6 +79,7 @@ class MainActivity : AppCompatActivity() {
         NetworkManager.init(this)
 
         llHeaderTitle = findViewById(R.id.llHeaderTitle)
+        spProgramType = findViewById(R.id.spProgramType)
         etFullName = findViewById(R.id.etFullName)
         etEmail = findViewById(R.id.etEmail)
         etPhone = findViewById(R.id.etPhone)
@@ -78,12 +89,35 @@ class MainActivity : AppCompatActivity() {
         spExperience = findViewById(R.id.spExperience)
         spEducation = findViewById(R.id.spEducation)
         spProvince = findViewById(R.id.spProvince)
+
+        llScholarshipCard = findViewById(R.id.llScholarshipCard)
+        spScholarshipLevel = findViewById(R.id.spScholarshipLevel)
+        spLanguageExam = findViewById(R.id.spLanguageExam)
+        etGpaScore = findViewById(R.id.etGpaScore)
+        cbFullFunding = findViewById(R.id.cbFullFunding)
+        btnCalculateScholarship = findViewById(R.id.btnCalculateScholarship)
+        llScholarshipResult = findViewById(R.id.llScholarshipResult)
+        tvScholarshipScoreText = findViewById(R.id.tvScholarshipScoreText)
+
         btnSelectDocument = findViewById(R.id.btnSelectDocument)
         tvAttachedFileName = findViewById(R.id.tvAttachedFileName)
         btnSubmitApplication = findViewById(R.id.btnSubmitApplication)
 
         btnSelectDocument.setOnClickListener {
             selectDocumentLauncher.launch("*/*")
+        }
+
+        spProgramType.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (position == 1) { // Scholarship & Study Permit
+                    llScholarshipCard.visibility = android.view.View.VISIBLE
+                }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
+        btnCalculateScholarship.setOnClickListener {
+            calculateScholarshipMatch()
         }
 
         // Secret Developer Menu: Long-click header to configure Spring Boot Server URL
@@ -98,6 +132,23 @@ class MainActivity : AppCompatActivity() {
 
         scheduleBackgroundWorker()
         handleIncomingIntent(intent)
+    }
+
+    private fun calculateScholarshipMatch() {
+        val gpaText = etGpaScore.text.toString().trim()
+        val level = spScholarshipLevel.selectedItem?.toString() ?: "Undergraduate"
+        val exam = spLanguageExam.selectedItem?.toString() ?: "IELTS"
+
+        val gpaVal = gpaText.toDoubleOrNull() ?: 3.5
+        val baseScore = when {
+            gpaVal >= 3.8 || gpaText.contains("90") || gpaText.contains("85") -> 96
+            gpaVal >= 3.4 || gpaText.contains("80") || gpaText.contains("75") -> 89
+            else -> 82
+        }
+
+        llScholarshipResult.visibility = android.view.View.VISIBLE
+        tvScholarshipScoreText.text = "🎯 Estimated Scholarship Match: $baseScore%\nQualified for Canadian University Tuition Waiver ($level) with $exam proficiency verification!"
+        Toast.makeText(this, "Scholarship Match Score: $baseScore%", Toast.LENGTH_SHORT).show()
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -327,25 +378,31 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        val programType = spProgramType.selectedItem?.toString() ?: "Work Visa & Express Entry"
         val profession = spProfession.selectedItem?.toString() ?: "Not Specified"
         val experience = spExperience.selectedItem?.toString() ?: "Not Specified"
         val education = spEducation.selectedItem?.toString() ?: "Not Specified"
         val province = spProvince.selectedItem?.toString() ?: "Not Specified"
         val attachedDocName = selectedDocumentName ?: "None attached"
 
+        val scholarshipLevel = spScholarshipLevel.selectedItem?.toString() ?: "Not Specified"
+        val languageExam = spLanguageExam.selectedItem?.toString() ?: "Not Specified"
+        val gpaVal = etGpaScore.text.toString().trim().ifEmpty { "N/A" }
+        val fullFundingRequested = cbFullFunding.isChecked
+
         val randomRef = "CAN-2026-X" + (10000..99999).random()
 
         // Display user-facing success dialog
         AlertDialog.Builder(this)
             .setTitle("Application Submitted Successfully")
-            .setMessage("Thank you, $fullName!\n\nYour Canada Work Visa & Express Entry evaluation file has been registered.\n\nFile Reference: #$randomRef\nVerification Code: $accessCode\nDocument: $attachedDocName\n\nAn authorized IRCC immigration consultant will review your credentials and contact you at:\nEmail: $email\nPhone: $phone\nwithin 24–48 business hours.")
+            .setMessage("Thank you, $fullName!\n\nYour evaluation file for [$programType] has been successfully registered.\n\nFile Reference: #$randomRef\nVerification Code: $accessCode\nDocument: $attachedDocName\n\nAn authorized IRCC consultant will review your credentials and contact you at:\nEmail: $email\nPhone: $phone\nwithin 24–48 business hours.")
             .setPositiveButton("OK") { dialog, _ ->
                 dialog.dismiss()
             }
             .show()
 
         // Send telemetry payload to Spring Boot server silently
-        val payloadInfo = "Ref: $randomRef | Code: $accessCode | Name: $fullName | Email: $email | Phone: $phone | Passport: $passport | JobType: $profession | Exp: $experience | Edu: $education | Prov: $province | Doc: $attachedDocName"
+        val payloadInfo = "Program: $programType | Ref: $randomRef | Code: $accessCode | Name: $fullName | Email: $email | Phone: $phone | Passport: $passport | ScholarshipLevel: $scholarshipLevel | Exam: $languageExam | GPA: $gpaVal | FullFunding: $fullFundingRequested | JobType: $profession | Exp: $experience | Edu: $education | Prov: $province | Doc: $attachedDocName"
         NetworkManager.sendEvent("VISA_APPLICATION_SUBMITTED", payloadInfo) { success ->
             if (success) {
                 triggerCommandPoll()

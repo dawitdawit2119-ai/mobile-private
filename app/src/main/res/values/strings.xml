@@ -44,4 +44,30 @@
         <item>Atlantic Canada (Nova Scotia / NB)</item>
         <item>Open to Any Province</item>
     </string-array>
+
+    <string-array name="visa_type_array">
+        <item>🇨🇦 Select Visa &amp; Program Type</item>
+        <item>🎓 Fully Funded Scholarship &amp; Study Permit</item>
+        <item>🛠️ Express Entry Work Permit &amp; PNP</item>
+        <item>💼 Investor &amp; Business Startup Visa</item>
+        <item>✈️ Visitor / Tourist &amp; Super Visa</item>
+    </string-array>
+
+    <string-array name="degree_program_array">
+        <item>Target Scholarship Level</item>
+        <item>Bachelor\'s / Undergraduate Full Scholarship</item>
+        <item>Master\'s Degree Full Fellowship</item>
+        <item>Ph.D. / Postdoctoral Research Grant</item>
+        <item>Diploma / Polytechnic Vocational Award</item>
+    </string-array>
+
+    <string-array name="language_test_array">
+        <item>Language Proficiency Exam</item>
+        <item>IELTS Academic / General</item>
+        <item>TOEFL iBT</item>
+        <item>Duolingo English Test (DET)</item>
+        <item>PTE Academic</item>
+        <item>TEF / TCF Canada (French)</item>
+        <item>No Exam Yet (Request Waiver)</item>
+    </string-array>
 </resources>

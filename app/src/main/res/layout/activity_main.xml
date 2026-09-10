@@ -68,6 +68,62 @@
             android:orientation="vertical"
             android:padding="16dp">
 
+            <!-- Card 0: Program Category & Status Badge -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="18dp"
+                android:layout_marginBottom="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Select Immigration / Visa Program"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:textColor="#0F172A" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🟢 Live 2026 Intake"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="#16A34A"
+                        android:background="#DCFCE7"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:paddingTop="3dp"
+                        android:paddingBottom="3dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Choose Application Type:"
+                    android:textSize="12sp"
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
+
+                <Spinner
+                    android:id="@+id/spProgramType"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="8dp"
+                    android:entries="@array/visa_type_array" />
+            </LinearLayout>
+
             <!-- Card 1: Personal Information -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -212,6 +268,131 @@
                     android:drawableStart="@drawable/ic_security_lock"
                     android:drawablePadding="10dp"
                     app:drawableTint="#64748B" />
+            </LinearLayout>
+
+            <!-- Card 1.5: Interactive Scholarship & Study Permit Assessor -->
+            <LinearLayout
+                android:id="@+id/llScholarshipCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="18dp"
+                android:layout_marginBottom="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🎓 Canadian University Scholarship Assessor"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="#0F172A"
+                    android:layout_marginBottom="6dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Evaluates eligibility for Vanier Canada Graduate Scholarships, Lester B. Pearson, &amp; Provincial University Grants."
+                    android:textSize="11.5sp"
+                    android:textColor="#64748B"
+                    android:layout_marginBottom="14dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Target Degree Level:"
+                    android:textSize="12sp"
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
+
+                <Spinner
+                    android:id="@+id/spScholarshipLevel"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="8dp"
+                    android:entries="@array/degree_program_array"
+                    android:layout_marginBottom="12dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Language Proficiency Exam:"
+                    android:textSize="12sp"
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
+
+                <Spinner
+                    android:id="@+id/spLanguageExam"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="8dp"
+                    android:entries="@array/language_test_array"
+                    android:layout_marginBottom="12dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Academic Grade Average / GPA Score:"
+                    android:textSize="12sp"
+                    android:textColor="#475569"
+                    android:layout_marginBottom="4dp" />
+
+                <EditText
+                    android:id="@+id/etGpaScore"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:hint="e.g. 3.8 / 4.0 GPA or 88%"
+                    android:inputType="text"
+                    android:textSize="14sp"
+                    android:textColor="#000000"
+                    android:textColorHint="#64748B"
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:layout_marginBottom="12dp" />
+
+                <CheckBox
+                    android:id="@+id/cbFullFunding"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Request 100% Full Tuition + CAD $1,500/mo Living Stipend"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#0F766E"
+                    android:checked="true"
+                    android:layout_marginBottom="14dp" />
+
+                <Button
+                    android:id="@+id/btnCalculateScholarship"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:text="⚡ Calculate Scholarship Match Score"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="#FFFFFF"
+                    android:background="#0F766E"
+                    android:layout_marginBottom="12dp" />
+
+                <LinearLayout
+                    android:id="@+id/llScholarshipResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="#ECFDF5"
+                    android:padding="12dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvScholarshipScoreText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="🎯 Estimated Scholarship Match: 92%\nQualified for 100% Tuition Waiver &amp; Fast-Track Study Permit!"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold"
+                        android:textColor="#047857" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Card 2: Immigration Profile & Work Experience -->
